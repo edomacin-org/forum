@@ -10,10 +10,11 @@ final class UserModel extends BaseModel
 {
     public function create(string $username, string $email, string $password_hash): ?int
     {
-        $row = $this->fetchOne('INSERT INTO users(username, email, password_hash, role) VALUES (:username, :email, :password_hash, :role)', [
+        $row = $this->fetchOne('INSERT INTO users(username, email, password_hash, role) VALUES (:username, :email, :password_hash, :role) RETURNING id', [
             'username' => $username,
             'email' => $email,
             'password_hash' => $password_hash,
+            'role' => 'user',
         ]);
         if ($row == null) {
             return null;
