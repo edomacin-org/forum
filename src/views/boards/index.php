@@ -6,9 +6,9 @@
 <?php if ($boards === []): ?>
     <p>There are no boards yet.</p>
 <?php else: ?>
-    <ul class="board-list">
+    <div class="board-list">
         <?php foreach ($boards as $board): ?>
-            <li>
+            <div>
                 <a href="/b/<?= e(rawurlencode($board['slug'])) ?>">
                     <?= e($board['name']) ?>
                 </a>
@@ -16,7 +16,7 @@
                     <span class="badge">locked</span>
                 <?php endif; ?>
                 <p><?= e($board['description']) ?></p>
-            </li>
+            </div>
         <?php endforeach; ?>
-    </ul>
+    </div>
 <?php endif; ?>

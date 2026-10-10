@@ -86,6 +86,11 @@ final class Router
         }
 
         http_response_code(404);
+        ob_start();
         require dirname(__DIR__) . '/views/errors/404.php';
+        $content = ob_get_clean();
+        $currentUser = null;
+        require dirname(__DIR__) . '/views/layout.php';
+        // require dirname(__DIR__) . '/views/errors/404.php';
     }
 }
