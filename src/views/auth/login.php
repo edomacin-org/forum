@@ -1,8 +1,8 @@
 <?php
 /** @var ?string $errorMsg */
 ?>
-
-<form action="/login" method="POST">
+<h1>Login into your account</h1>
+<form class="auth-form" action="/login" method="POST">
     <label>Username: <input type="text" name="username" required></label>
     <label>Password: <input type="password" name="password" required></label>
     <?php if ($errorMsg != null) {

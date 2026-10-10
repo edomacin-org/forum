@@ -17,18 +17,26 @@
         <a class="site-title" href="/">Forum</a>
         <nav>
             <?php if ($currentUser): ?>
-                <span>Logged in as <?= e($currentUser['username']) ?></span>
-                <a href="/logout">Log out</a>
+                <a href="/account">Account: <?= e($currentUser['username']) ?></a>
             <?php else: ?>
                 <a href="/login">Log in</a>
+                <span>or</span>
                 <a href="/register">Register</a>
             <?php endif; ?>
         </nav>
     </header>
 
     <main class="container">
-        <?= $content ?>
+        <center>
+            <?= $content ?>
+        </center>
     </main>
+
+    <footer>
+        <center>
+            &copy; 2026 Forum
+        <center>
+    </footer>
 
     <script src="/js/app.js"></script>
 </body>

@@ -3,8 +3,8 @@
 /** @var ?string $emailErrorMsg */
 /** @var ?string $passwordErrorMsg */
 ?>
-
-<form action="/register" method="POST">
+<h1>Register so you can access all the features</h1>
+<form class="auth-form" action="/register" method="POST">
     <label>Username: <input type="text" name="username"></label>
     <?php if ($usernameErrorMsg != null) {
         echo '<p class="error">' . $usernameErrorMsg . '</p>';
