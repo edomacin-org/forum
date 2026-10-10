@@ -18,3 +18,21 @@ spl_autoload_register(function (string $class): void {
 });
 
 App\Core\Env::load(dirname(__DIR__) . '/.env');
+
+require __DIR__ . '/core/helpers.php';
+
+// Start session
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure'   => App\Core\Env::get('APP_ENV') === 'production',
+]);
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
+// Generate CSRF token
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
