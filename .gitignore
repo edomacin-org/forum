@@ -1,0 +1,36 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Uploaded user images (created at runtime)
+uploads/
+!uploads/.gitkeep
+
+# PHP and Composer (the project uses no libraries, but tools may create these)
+vendor/
+composer.lock
+*.phar
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+*.tmp
+*.cache
+
+# Docker local data
+pgdata/
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Test and coverage output
+.phpunit.result.cache
+coverage/

@@ -1,0 +1,70 @@
+# Production stack: PostgreSQL, migrations, and the PHP application with Apache.
+#
+#   docker compose -f compose.prod.yml up -d --build
+#
+# Startup order:
+#   postgres (healthy)  ->  migrate (runs bin/migrate.php once, then exits)  ->  app
+#
+# The app only starts if the migrations finished successfully.
+
+name: forum-prod
+
+x-app-build: &app-build
+  context: .
+  dockerfile: Dockerfile
+
+x-app-env: &app-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: ${DB_NAME}
+  DB_USER: ${DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD}
+  IP_HASH_SALT: ${IP_HASH_SALT}
+  UPLOAD_PATH: /var/www/uploads
+  APP_ENV: production
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: forum-postgres-prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    # No published ports. PostgreSQL is reachable only from the other containers.
+
+  migrate:
+    build: *app-build
+    image: forum-app:prod
+    command: ["php", "bin/migrate.php"]
+    restart: "no"
+    environment: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    build: *app-build
+    image: forum-app:prod
+    restart: unless-stopped
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "${APP_PORT:-80}:80"
+    volumes:
+      - uploads:/var/www/uploads
+
+volumes:
+  pgdata:
+  uploads:

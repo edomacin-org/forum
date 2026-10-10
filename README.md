@@ -10,7 +10,7 @@ The full requirements, use cases, user stories, and diagrams are in [docs/SRS.md
 
 ## Requirements
 
-- Docker and Docker Compose
+- Docker (or any alternative) and Docker Compose
 - PHP 8.2 or newer with the `pdo_pgsql`, `fileinfo`, `gd`, and `session` extensions (only needed when running PHP outside Docker)
 
 ## Running the Project

@@ -1,0 +1,32 @@
+# Development stack: PostgreSQL only.
+# PHP runs on the host (php -S localhost:8000 -t public) and connects to localhost:5432.
+#
+#   docker compose up -d
+#   php bin/migrate.php
+#   php bin/seed.php
+#   docker compose down
+
+name: forum-dev
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: forum-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata_dev:
