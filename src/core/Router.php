@@ -89,7 +89,7 @@ final class Router
         ob_start();
         require dirname(__DIR__) . '/views/errors/404.php';
         $content = ob_get_clean();
-        $currentUser = null;
+        $currentUser = $_SESSION['user'] ?? null;
         require dirname(__DIR__) . '/views/layout.php';
         // require dirname(__DIR__) . '/views/errors/404.php';
     }

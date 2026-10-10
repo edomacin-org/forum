@@ -45,7 +45,7 @@ body {
     min-height: 80dvh;
     max-height: 80dvh;
     overflow: scroll;
-    border: 1px solid var(--background-color);
+    border: 2px solid var(--background-color);
     padding: 5px 30px;
 }
 

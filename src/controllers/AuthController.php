@@ -6,9 +6,25 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\UserModel;
+use DateTimeImmutable;
 
 final class AuthController extends Controller
 {
+    public function showAccount(): void
+    {
+        $user = $this->currentUser();
+        if ($user == null) {
+            $this->redirect('/login');
+        }
+
+        $fullUser = (new UserModel())->findByUsername($user['username']);
+        $this->render('auth/account', [
+            'title' => 'Account',
+            'user' => $fullUser,
+            'joined_at' => (new DateTimeImmutable($fullUser['created_at']))->format('l jS \o\f F Y h:i:s A'),
+        ]);
+    }
+
     public function showLogin(): void
     {
         if ($this->currentUser() != null) {

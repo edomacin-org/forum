@@ -34,7 +34,7 @@
 
     <footer>
         <center>
-            &copy; 2026 Forum
+            &copy; <?= date("Y") ?> Forum
         <center>
     </footer>
 
