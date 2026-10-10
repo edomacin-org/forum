@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
+use App\Controllers\AuthController;
 use App\Controllers\BoardController;
 use App\Core\Env;
 use App\Core\Router;
@@ -12,6 +13,11 @@ $router = new Router();
 
 $router->get('/', [BoardController::class, 'index']);
 $router->get('/b/{slug}', [BoardController::class, 'show']);
+
+// auth endpoints
+$router->get('/login', [AuthController::class, 'showLogin']);
+$router->post('/login', [AuthController::class, 'login']);
+$router->get('/logout', [AuthController::class, 'logout']);
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 $router->dispatch($_SERVER['REQUEST_METHOD'], $path);
