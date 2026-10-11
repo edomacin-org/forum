@@ -1,126 +1,22 @@
-
 :root {
-    --background-color: #473144;
-    --button-background: #AF1B3F;
+    --background: #183059;
+    --color: #F6F4F3;
 }
-
-/* === LAYOUT === */
 
 * {
-    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+    /*font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;*/
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
 }
 
-body {
-    margin: 5dvh 15dvw;
+.c-bg-primary {
+    background-color: var(--background);
 }
 
-.site-header {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    padding: 5px 10px;
-    background-color: var(--background-color);
-    /*border-radius: 5px;*/
+.c-text-primary {
+    color: var(--color);
 }
 
-.site-title {
-    font-size: 1.3em;
-    text-decoration: none;
-    color: #FEFAE0;
+.c-btn-primary {
+    background-color: var(--background);
+    color: var(--color);
 }
-
-.site-header > nav > a, span {
-    text-decoration: none;
-    color: #FEFAE0;
-    font-size: 1.3em;
-}
-
-.site-header > nav > span {
-    font-size: 1em;
-    font-weight: bold;
-    margin: 0px 5px;
-}
-
-.container {
-    min-height: 80dvh;
-    max-height: 80dvh;
-    overflow: scroll;
-    border: 2px solid var(--background-color);
-    padding: 5px 30px;
-}
-
-.container > h1 {
-    font-size: 1.5em;
-}
-
-footer {
-    background-color: var(--background-color);
-    color: #FEFAE0;
-    padding: 5px 0px;
-}
-
-@media screen and (max-width: 500px) {
-    body {
-        margin: 0;
-    }
-    .container {
-        min-height: calc(100dvh - 10px - 1.3em - 10px - 1em - 10px);
-        max-height: calc(100dvh - 10px - 1.3em - 10px - 1em - 10px);
-    }
-}
-
-/* === LAYOUT END === */
-
-/* === AUTH === */
-
-.auth-form {
-    /*margin: 0 auto;*/
-    justify-self: center;
-    width: max-content;
-    display: flex;
-    flex-direction: column;
-}
-
-.auth-form > label {
-    font-size: 1.2em;
-    margin-top: 5px;
-}
-
-.auth-form > button {
-    background-color: var(--button-background);
-    color: #FEFAE0;
-    margin-top: 10px;
-    padding: 5px 0px;
-    outline: none;
-    border-radius: 5px;
-    border: none;
-    font-weight: bold;
-    font-size: 0.9em;
-}
-
-/* === AUTH END === */
-
-/* === BOARDS === */
-
-.board-list {
-    display: grid;
-    grid-template-columns: auto auto auto;
-}
-
-.board-list > div > p {
-    max-width: 200px;
-}
-
-@media screen and (max-width: 800px) {
-    .board-list {
-        grid-template-columns: auto auto;
-    }
-}
-
-@media screen and (max-width: 500px) {
-    .board-list {
-        grid-template-columns: auto;
-    }
-}
-
-/* === BOARDS END === */
