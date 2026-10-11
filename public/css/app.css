@@ -47,6 +47,7 @@ body {
     overflow: scroll;
     border: 2px solid var(--background-color);
     padding: 5px 30px;
+    align-self: center;
 }
 
 .container > h1 {
@@ -59,7 +60,23 @@ footer {
     padding: 5px 0px;
 }
 
-@media screen and (max-width: 500px) {
+
+@media screen and (max-width: 1200px) {
+
+    body {
+        margin: 5dvh 10dvw;
+    }
+
+    /*body {
+        margin: 0;
+    }
+    .container {
+        min-height: calc(100dvh - 10px - 1.3em - 10px - 1em - 10px);
+        max-height: calc(100dvh - 10px - 1.3em - 10px - 1em - 10px);
+    }*/
+}
+
+@media screen and (max-width: 800px) {
     body {
         margin: 0;
     }
@@ -69,12 +86,21 @@ footer {
     }
 }
 
+@media screen and (max-width: 500px) {
+    /*body {
+        margin: 0;
+    }
+    .container {
+        min-height: calc(100dvh - 10px - 1.3em - 10px - 1em - 10px);
+        max-height: calc(100dvh - 10px - 1.3em - 10px - 1em - 10px);
+    }*/
+}
+
 /* === LAYOUT END === */
 
 /* === AUTH === */
 
 .auth-form {
-    /*margin: 0 auto;*/
     justify-self: center;
     width: max-content;
     display: flex;
@@ -105,21 +131,35 @@ footer {
 .board-list {
     display: grid;
     grid-template-columns: auto auto auto;
+    grid-gap: 0 30px;
 }
 
 .board-list > div > p {
     max-width: 200px;
 }
 
+.board-list > div > a {
+    font-weight: bold;
+    font-size: 1em;
+}
+
 @media screen and (max-width: 800px) {
     .board-list {
         grid-template-columns: auto auto;
+    }
+
+    .board-list > div > p {
+        max-width: 400px;
     }
 }
 
 @media screen and (max-width: 500px) {
     .board-list {
         grid-template-columns: auto;
+    }
+
+    .board-list > div > p {
+        max-width: 400px;
     }
 }
 
