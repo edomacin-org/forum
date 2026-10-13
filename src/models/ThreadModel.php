@@ -25,4 +25,34 @@ final class ThreadModel extends BaseModel
             ['id' => $id]
         );
     }
+
+    /** @return array<int, array<string, mixed>> */
+    public function listForBoard(int $boardId, int $limit, int $offset): array
+    {
+        return $this->fetchAll(
+            'SELECT t.id, t.title, t.view_count, t.is_pinned, t.is_locked,
+                    t.created_at, t.last_activity_at,
+                    u.username AS author
+               FROM threads t
+               JOIN users u ON u.id = t.user_id
+              WHERE t.board_id = :board_id
+                AND t.deleted_at IS NULL
+              ORDER BY t.is_pinned DESC, t.last_activity_at DESC
+              LIMIT :limit OFFSET :offset',
+            ['board_id' => $boardId, 'limit' => $limit, 'offset' => $offset]
+        );
+    }
+
+    public function countForBoard(int $boardId): int
+    {
+        $row = $this->fetchOne(
+            'SELECT COUNT(*) AS total
+               FROM threads
+              WHERE board_id = :board_id
+                AND deleted_at IS NULL',
+            ['board_id' => $boardId]
+        );
+
+        return (int) $row['total'];
+    }
 }
