@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 
 use App\Controllers\AuthController;
 use App\Controllers\BoardController;
+use App\Controllers\ThreadController;
 use App\Core\Env;
 use App\Core\Router;
 
@@ -13,6 +14,7 @@ $router = new Router();
 
 $router->get('/', [BoardController::class, 'index']);
 $router->get('/b/{slug}', [BoardController::class, 'show']);
+$router->get('/threads/{id}', [ThreadController::class, 'show']);
 
 // auth endpoints
 $router->get('/login', [AuthController::class, 'showLogin']);
