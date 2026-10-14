@@ -15,6 +15,8 @@ $router = new Router();
 $router->get('/', [BoardController::class, 'index']);
 $router->get('/b/{slug}', [BoardController::class, 'show']);
 $router->get('/threads/{id}', [ThreadController::class, 'show']);
+$router->get('/b/{slug}/new', [ThreadController::class, 'create']);
+$router->post('/b/{slug}/new', [ThreadController::class, 'store']);
 
 // auth endpoints
 $router->get('/login', [AuthController::class, 'showLogin']);
