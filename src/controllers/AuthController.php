@@ -6,7 +6,6 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\UserModel;
-use DateTimeImmutable;
 
 final class AuthController extends Controller
 {
@@ -21,7 +20,7 @@ final class AuthController extends Controller
         $this->render('auth/account', [
             'title' => 'Account',
             'user' => $fullUser,
-            'joined_at' => (new DateTimeImmutable($fullUser['created_at']))->format('l jS \o\f F Y h:i:s A'),
+            'joined_at' => format_date($fullUser['created_at']),
         ]);
     }
 

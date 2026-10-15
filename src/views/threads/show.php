@@ -13,7 +13,7 @@
 <p class="text-muted small">
     <?= e($thread['author']) ?>
     &middot;
-    <?= e($thread['created_at']) ?>
+    <?= e(format_date($thread['created_at'])) ?>
     &middot;
     <?= e((string) $thread['view_count']) ?> views
 </p>

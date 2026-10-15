@@ -6,6 +6,7 @@
 * {
     /*font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;*/
     font-family: Verdana, Geneva, Tahoma, sans-serif;
+    /*font-family: 'Times New Roman', Times, serif;*/
 }
 
 .c-bg-primary {
@@ -23,4 +24,9 @@
 
 .c-min-h-100 {
     min-height: 100%;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--background);
+    border-color: var(--background);
 }

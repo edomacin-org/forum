@@ -36,7 +36,7 @@
                     <div class="text-muted small">
                         <?= e($thread['author']) ?>
                         &middot;
-                        <?= e($thread['last_activity_at']) ?>
+                        <?= e(format_date($thread['created_at'])) ?>
                         &middot;
                         <?= e((string) $thread['view_count']) ?> views
                     </div>

@@ -25,3 +25,8 @@ function csrf_validate(?string $token): bool
         && $token !== ''
         && hash_equals($sessionToken, $token);
 }
+
+function format_date(string $value): string
+{
+    return (new DateTimeImmutable($value))->format('l jS \o\f F Y h:i:s A');
+}
