@@ -1,11 +1,18 @@
 <?php
 /** @var array $board */
+/** @var ?array $currentUser */
 /** @var array $threads */
 /** @var int $page */
 /** @var int $pages */
 ?>
 <div class="d-flex flex-column c-min-h-100">
-    <h1><?= e($board['name']) ?></h1>
+    <div class="d-flex justify-content-between align-items-start">
+        <h1><?= e($board['name']) ?></h1>
+
+        <?php if ($currentUser !== null && !$board['is_locked']): ?>
+            <a href="/b/<?= e($board['slug']) ?>/new" class="btn c-btn-primary">New thread</a>
+        <?php endif; ?>
+    </div>
     <p><?= e($board['description']) ?></p>
 
     <?php if ($threads === []): ?>

@@ -55,4 +55,22 @@ final class ThreadModel extends BaseModel
 
         return (int) $row['total'];
     }
+
+    /** Creates a thread and returns its id. */
+    public function create(int $boardId, int $userId, string $title, string $body): int
+    {
+        $row = $this->fetchOne(
+            'INSERT INTO threads (board_id, user_id, title, body)
+             VALUES (:board_id, :user_id, :title, :body)
+             RETURNING id',
+            [
+                'board_id' => $boardId,
+                'user_id'  => $userId,
+                'title'    => $title,
+                'body'     => $body,
+            ]
+        );
+
+        return (int) $row['id'];
+    }
 }
