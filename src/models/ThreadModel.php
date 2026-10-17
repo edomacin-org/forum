@@ -17,7 +17,8 @@ final class ThreadModel extends BaseModel
                     t.created_at, t.edited_at, t.deleted_at, t.removed_by,
                     u.username AS author,
                     b.slug AS board_slug,
-                    b.name AS board_name
+                    b.name AS board_name,
+                    b.is_locked AS board_is_locked
                FROM threads t
                JOIN users u  ON u.id = t.user_id
                JOIN boards b ON b.id = t.board_id

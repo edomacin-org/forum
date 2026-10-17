@@ -1,5 +1,13 @@
 <?php
 /** @var array $thread */
+/** @var array $replies */
+/** @var int $page */
+/** @var int $pages */
+/** @var ?array $errors */
+/** @var ?string $old_body */
+/** @var ?array $currentUser */
+$errors ??= [];
+$isLocked = $thread['is_locked'] || $thread['board_is_locked'];
 ?>
 <p class="mb-2">
     <a href="/b/<?= e(rawurlencode($thread['board_slug'])) ?>" class="text-decoration-none">
@@ -8,7 +16,12 @@
     </a>
 </p>
 
-<h1><?= e($thread['title']) ?></h1>
+<h1>
+    <?= e($thread['title']) ?>
+    <?php if ($thread['is_locked']): ?>
+        <span class="badge text-bg-secondary">Locked</span>
+    <?php endif; ?>
+</h1>
 
 <p class="text-muted small">
     <?= e($thread['author']) ?>
@@ -19,3 +32,71 @@
 </p>
 
 <p><?= nl2br(e($thread['body'])) ?></p>
+
+<hr>
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">Replies</h2>
+
+    <?php if ($currentUser !== null && !$isLocked): ?>
+        <button type="button" class="btn c-btn-primary btn-sm"
+                data-bs-toggle="collapse" data-bs-target="#reply-form"
+                aria-expanded="<?= $errors !== [] ? 'true' : 'false' ?>" aria-controls="reply-form">
+            Reply
+        </button>
+    <?php endif; ?>
+</div>
+
+<?php if ($isLocked): ?>
+    <p class="text-muted"><i class="bi bi-lock"></i>
+        <?= $thread['is_locked'] ? 'This thread is locked.' : 'This board is locked.' ?>
+    </p>
+<?php elseif ($currentUser === null): ?>
+    <p><a href="/login">Log in</a> to reply.</p>
+<?php else: ?>
+    <form id="reply-form" action="/threads/<?= e((string) $thread['id']) ?>/replies" method="POST"
+          class="collapse mb-3 <?= $errors !== [] ? 'show' : '' ?>">
+        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+
+        <div class="mb-3">
+            <label for="body" class="form-label">Your reply</label>
+            <textarea id="body" name="body" rows="5"
+                      class="form-control <?= isset($errors['body']) ? 'is-invalid' : '' ?>"
+                      minlength="1" maxlength="10000" required><?= e($old_body ?? '') ?></textarea>
+            <?php if (isset($errors['body'])): ?>
+                <div class="invalid-feedback"><?= e($errors['body']) ?></div>
+            <?php endif; ?>
+        </div>
+
+        <button type="submit" class="btn c-btn-primary">Post reply</button>
+    </form>
+<?php endif; ?>
+
+<?php if ($replies === []): ?>
+    <p class="text-muted">No replies yet.</p>
+<?php else: ?>
+    <?php foreach ($replies as $reply): ?>
+        <div id="reply-<?= e((string) $reply['id']) ?>" class="card mb-2">
+            <div class="card-body">
+                <div class="text-muted small mb-1">
+                    <?= e($reply['author']) ?>
+                    &middot;
+                    <?= e(format_date($reply['created_at'])) ?>
+                </div>
+                <?= nl2br(e($reply['body'])) ?>
+            </div>
+        </div>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<?php if ($pages > 1): ?>
+    <nav>
+        <ul class="pagination justify-content-center">
+            <?php for ($i = 1; $i <= $pages; $i++): ?>
+                <li class="page-item <?= $i === $page ? 'active' : '' ?>">
+                    <a class="page-link" href="?page=<?= $i ?>"><?= $i ?></a>
+                </li>
+            <?php endfor; ?>
+        </ul>
+    </nav>
+<?php endif; ?>
