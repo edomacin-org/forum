@@ -6,10 +6,13 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\BoardModel;
+use App\Models\ReplyModel;
 use App\Models\ThreadModel;
 
 final class ThreadController extends Controller
 {
+    private const REPLIES_PER_PAGE = 20;
+
     public function show(string $id): void
     {
         $thread = (new ThreadModel())->findById((int) $id);
@@ -19,10 +22,9 @@ final class ThreadController extends Controller
             return;
         }
 
-        $this->render('threads/show', [
-            'title'  => $thread['title'],
-            'thread' => $thread,
-        ]);
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+
+        $this->renderThread($thread, $page);
     }
 
     public function create(string $slug): void
@@ -105,5 +107,74 @@ final class ThreadController extends Controller
         $threadId = (new ThreadModel())->create($board['id'], $user['id'], $title, $body);
 
         $this->redirect('/threads/' . $threadId);
+    }
+
+    public function reply(string $id): void
+    {
+        $user = $this->requireRole();
+
+        $thread = (new ThreadModel())->findById((int) $id);
+
+        if ($thread === null || $thread['deleted_at'] !== null || $thread['removed_by'] !== null) {
+            $this->notFound();
+            return;
+        }
+
+        if ($thread['is_locked'] || $thread['board_is_locked']) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        $body = trim($_POST['body'] ?? '');
+
+        $errors = [];
+
+        $bodyLength = mb_strlen($body);
+        if ($bodyLength < 1 || $bodyLength > 10000) {
+            $errors['body'] = 'Reply must be between 1 and 10000 characters.';
+        }
+
+        if ($errors !== []) {
+            $page = max(1, (int) ($_GET['page'] ?? 1));
+            $this->renderThread($thread, $page, $errors, $body, 422);
+            return;
+        }
+
+        $replyModel = new ReplyModel();
+        $replyId = $replyModel->create($thread['id'], $user['id'], $body);
+
+        $total = $replyModel->countForThread($thread['id']);
+        $lastPage = max(1, (int) ceil($total / self::REPLIES_PER_PAGE));
+
+        $this->redirect('/threads/' . $thread['id'] . '?page=' . $lastPage . '#reply-' . $replyId);
+    }
+
+    /** Renders the thread page with one page of replies. Used by show and by reply on validation errors. */
+    private function renderThread(array $thread, int $page, array $errors = [], string $oldBody = '', int $status = 200): void
+    {
+        $replyModel = new ReplyModel();
+        $total = $replyModel->countForThread($thread['id']);
+        $pages = max(1, (int) ceil($total / self::REPLIES_PER_PAGE));
+        $page = min($page, $pages);
+        $replies = $replyModel->listForThread($thread['id'], self::REPLIES_PER_PAGE, ($page - 1) * self::REPLIES_PER_PAGE);
+
+        $this->render('threads/show', [
+            'title'    => $thread['title'],
+            'thread'   => $thread,
+            'replies'  => $replies,
+            'page'     => $page,
+            'pages'    => $pages,
+            'errors'   => $errors,
+            'old_body' => $oldBody,
+        ], $status);
     }
 }
