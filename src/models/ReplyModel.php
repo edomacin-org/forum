@@ -60,4 +60,26 @@ final class ReplyModel extends BaseModel
             return (int) $row['id'];
         });
     }
+
+    public function findById(int $id): ?array
+    {
+        return $this->fetchOne(
+            'SELECT r.id, r.thread_id, r.user_id, r.body,
+                    r.edited_at, r.deleted_at, r.removed_by
+               FROM replies r
+              WHERE r.id = :id',
+            ['id' => $id]
+        );
+    }
+
+    public function update(int $id, string $body): void
+    {
+        $this->execute(
+            'UPDATE replies
+                SET body = :body,
+                    edited_at = now()
+              WHERE id = :id',
+            ['id' => $id, 'body' => $body]
+        );
+    }
 }

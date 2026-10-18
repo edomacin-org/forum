@@ -8,6 +8,10 @@
 /** @var ?array $currentUser */
 $errors ??= [];
 $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
+$canEditThread = $currentUser !== null
+    && $currentUser['id'] === $thread['user_id']
+    && $thread['deleted_at'] === null
+    && $thread['removed_by'] === null;
 ?>
 <p class="mb-2">
     <a href="/b/<?= e(rawurlencode($thread['board_slug'])) ?>" class="text-decoration-none">
@@ -29,6 +33,14 @@ $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
     <?= e(format_date($thread['created_at'])) ?>
     &middot;
     <?= e((string) $thread['view_count']) ?> views
+    <?php if ($thread['edited_at'] !== null): ?>
+        &middot;
+        edited <?= e(format_date($thread['edited_at'])) ?>
+    <?php endif; ?>
+    <?php if ($canEditThread): ?>
+        &middot;
+        <a href="/threads/<?= e((string) $thread['id']) ?>/edit">Edit</a>
+    <?php endif; ?>
 </p>
 
 <p><?= nl2br(e($thread['body'])) ?></p>
@@ -82,6 +94,17 @@ $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
                     <?= e($reply['author']) ?>
                     &middot;
                     <?= e(format_date($reply['created_at'])) ?>
+                    <?php if ($reply['edited_at'] !== null): ?>
+                        &middot;
+                        edited <?= e(format_date($reply['edited_at'])) ?>
+                    <?php endif; ?>
+                    <?php if ($currentUser !== null
+                        && $currentUser['id'] === $reply['user_id']
+                        && $reply['deleted_at'] === null
+                        && $reply['removed_by'] === null): ?>
+                        &middot;
+                        <a href="/replies/<?= e((string) $reply['id']) ?>/edit">Edit</a>
+                    <?php endif; ?>
                 </div>
                 <?= nl2br(e($reply['body'])) ?>
             </div>

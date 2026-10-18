@@ -13,6 +13,44 @@ final class ThreadController extends Controller
 {
     private const REPLIES_PER_PAGE = 20;
 
+    /** Renders the thread page with one page of replies. Used by show and by reply on validation errors. */
+    private function renderThread(array $thread, int $page, array $errors = [], string $oldBody = '', int $status = 200): void
+    {
+        $replyModel = new ReplyModel();
+        $total = $replyModel->countForThread($thread['id']);
+        $pages = max(1, (int) ceil($total / self::REPLIES_PER_PAGE));
+        $page = min($page, $pages);
+        $replies = $replyModel->listForThread($thread['id'], self::REPLIES_PER_PAGE, ($page - 1) * self::REPLIES_PER_PAGE);
+
+        $this->render('threads/show', [
+            'title'    => $thread['title'],
+            'thread'   => $thread,
+            'replies'  => $replies,
+            'page'     => $page,
+            'pages'    => $pages,
+            'errors'   => $errors,
+            'old_body' => $oldBody,
+        ], $status);
+    }
+
+    /** Returns the thread if the user may edit it. Otherwise renders 404/403 and returns null. */
+    private function findEditableThread(string $id, array $user): ?array
+    {
+        $thread = (new ThreadModel())->findById((int) $id);
+
+        if ($thread === null || $thread['deleted_at'] !== null || $thread['removed_by'] !== null) {
+            $this->notFound();
+            return null;
+        }
+
+        if ($thread['user_id'] !== $user['id']) {
+            $this->render('errors/403', ['title' => 'Forbidden'], 403);
+            return null;
+        }
+
+        return $thread;
+    }
+
     public function show(string $id): void
     {
         $thread = (new ThreadModel())->findById((int) $id);
@@ -158,23 +196,69 @@ final class ThreadController extends Controller
         $this->redirect('/threads/' . $thread['id'] . '?page=' . $lastPage . '#reply-' . $replyId);
     }
 
-    /** Renders the thread page with one page of replies. Used by show and by reply on validation errors. */
-    private function renderThread(array $thread, int $page, array $errors = [], string $oldBody = '', int $status = 200): void
+    public function edit(string $id): void
     {
-        $replyModel = new ReplyModel();
-        $total = $replyModel->countForThread($thread['id']);
-        $pages = max(1, (int) ceil($total / self::REPLIES_PER_PAGE));
-        $page = min($page, $pages);
-        $replies = $replyModel->listForThread($thread['id'], self::REPLIES_PER_PAGE, ($page - 1) * self::REPLIES_PER_PAGE);
+        $user = $this->requireRole();
 
-        $this->render('threads/show', [
-            'title'    => $thread['title'],
-            'thread'   => $thread,
-            'replies'  => $replies,
-            'page'     => $page,
-            'pages'    => $pages,
-            'errors'   => $errors,
-            'old_body' => $oldBody,
-        ], $status);
+        $thread = $this->findEditableThread($id, $user);
+
+        if ($thread === null) {return;} {
+
+        }
+
+        $this->render('threads/edit', [
+            'title'     => 'Edit thread',
+            'thread'    => $thread,
+            'old_title' => $thread['title'],
+            'old_body'  => $thread['body'],
+        ]);
+    }
+
+    public function update(string $id): void
+    {
+        $user = $this->requireRole();
+
+        $thread = $this->findEditableThread($id, $user);
+
+        if ($thread === null) {
+            return;
+        }
+
+        if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        $title = trim($_POST['title'] ?? '');
+        $body  = trim($_POST['body'] ?? '');
+
+        $errors = [];
+
+        $titleLength = mb_strlen($title);
+        if ($titleLength < 5 || $titleLength > 150) {
+            $errors['title'] = 'Title must be between 5 and 150 characters.';
+        }
+
+        $bodyLength = mb_strlen($body);
+        if ($bodyLength < 10 || $bodyLength > 10000) {
+            $errors['body'] = 'Body must be between 10 and 10000 characters.';
+        }
+
+        if ($errors !== []) {
+            $this->render('threads/edit', [
+                'title'     => 'Edit thread',
+                'thread'    => $thread,
+                'errors'    => $errors,
+                'old_title' => $title,
+                'old_body'  => $body,
+            ], 422);
+            return;
+        }
+
+        (new ThreadModel())->update($thread['id'], $title, $body);
+
+        $this->redirect('/threads/' . $thread['id']);
     }
 }
