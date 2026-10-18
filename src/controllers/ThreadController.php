@@ -231,8 +231,9 @@ final class ThreadController extends Controller
             return;
         }
 
-        $title = trim($_POST['title'] ?? '');
-        $body  = trim($_POST['body'] ?? '');
+        // The thread page edits title and body in separate forms, so a missing field keeps its current value.
+        $title = trim($_POST['title'] ?? $thread['title']);
+        $body  = trim($_POST['body'] ?? $thread['body']);
 
         $errors = [];
 
