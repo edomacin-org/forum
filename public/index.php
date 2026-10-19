@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 
 use App\Controllers\AuthController;
 use App\Controllers\BoardController;
+use App\Controllers\ReplyController;
 use App\Controllers\ThreadController;
 use App\Core\Env;
 use App\Core\Router;
@@ -18,6 +19,10 @@ $router->get('/threads/{id}', [ThreadController::class, 'show']);
 $router->get('/b/{slug}/new', [ThreadController::class, 'create']);
 $router->post('/b/{slug}/new', [ThreadController::class, 'store']);
 $router->post('/threads/{id}/replies', [ThreadController::class, 'reply']);
+$router->get('/threads/{id}/edit', [ThreadController::class, 'edit']);
+$router->post('/threads/{id}/edit', [ThreadController::class, 'update']);
+$router->get('/replies/{id}/edit', [ReplyController::class, 'edit']);
+$router->post('/replies/{id}/edit', [ReplyController::class, 'update']);
 
 // auth endpoints
 $router->get('/login', [AuthController::class, 'showLogin']);

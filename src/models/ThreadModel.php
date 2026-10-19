@@ -74,4 +74,20 @@ final class ThreadModel extends BaseModel
 
         return (int) $row['id'];
     }
+
+    public function update(int $id, string $title, string $body): void
+    {
+        $this->execute(
+            'UPDATE threads
+                SET title = :title,
+                    body = :body,
+                    edited_at = now()
+              WHERE id = :id',
+            [
+                'id'    => $id,
+                'title' => $title,
+                'body'  => $body,
+            ]
+        );
+    }
 }

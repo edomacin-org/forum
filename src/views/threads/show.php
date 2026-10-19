@@ -8,6 +8,10 @@
 /** @var ?array $currentUser */
 $errors ??= [];
 $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
+$canEditThread = $currentUser !== null
+    && $currentUser['id'] === $thread['user_id']
+    && $thread['deleted_at'] === null
+    && $thread['removed_by'] === null;
 ?>
 <p class="mb-2">
     <a href="/b/<?= e(rawurlencode($thread['board_slug'])) ?>" class="text-decoration-none">
@@ -16,12 +20,32 @@ $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
     </a>
 </p>
 
-<h1>
+<?php /* Edit title / Edit body toggle both elements with the same class: the text hides, the form shows. */ ?>
+<h1 id="thread-title" class="collapse show edit-thread-title">
     <?= e($thread['title']) ?>
     <?php if ($thread['is_locked']): ?>
         <span class="badge text-bg-secondary">Locked</span>
     <?php endif; ?>
 </h1>
+
+<?php if ($canEditThread): ?>
+    <form id="edit-thread-title-form" action="/threads/<?= e((string) $thread['id']) ?>/edit" method="POST"
+          class="collapse edit-thread-title mb-2">
+        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+
+        <div class="mb-2">
+            <label for="edit-thread-title" class="visually-hidden">Title</label>
+            <input type="text" id="edit-thread-title" name="title" class="form-control form-control-lg"
+                   value="<?= e($thread['title']) ?>" minlength="5" maxlength="150" required>
+        </div>
+
+        <button type="submit" class="btn c-btn-primary btn-sm">Save title</button>
+        <button type="button" class="btn btn-link btn-sm"
+                data-bs-toggle="collapse" data-bs-target=".edit-thread-title">
+            Cancel
+        </button>
+    </form>
+<?php endif; ?>
 
 <p class="text-muted small">
     <?= e($thread['author']) ?>
@@ -29,9 +53,48 @@ $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
     <?= e(format_date($thread['created_at'])) ?>
     &middot;
     <?= e((string) $thread['view_count']) ?> views
+    <?php if ($thread['edited_at'] !== null): ?>
+        &middot;
+        edited <?= e(format_date($thread['edited_at'])) ?>
+    <?php endif; ?>
+    <?php if ($canEditThread): ?>
+        &middot;
+        <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
+                data-bs-toggle="collapse" data-bs-target=".edit-thread-title"
+                aria-expanded="false" aria-controls="thread-title edit-thread-title-form">
+            Edit title
+        </button>
+        &middot;
+        <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
+                data-bs-toggle="collapse" data-bs-target=".edit-thread-body"
+                aria-expanded="false" aria-controls="thread-body edit-thread-body-form">
+            Edit body
+        </button>
+    <?php endif; ?>
 </p>
 
-<p><?= nl2br(e($thread['body'])) ?></p>
+<div id="thread-body" class="collapse show edit-thread-body">
+    <p><?= nl2br(e($thread['body'])) ?></p>
+</div>
+
+<?php if ($canEditThread): ?>
+    <form id="edit-thread-body-form" action="/threads/<?= e((string) $thread['id']) ?>/edit" method="POST"
+          class="collapse edit-thread-body mb-3">
+        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+
+        <div class="mb-2">
+            <label for="edit-thread-body" class="visually-hidden">Body</label>
+            <textarea id="edit-thread-body" name="body" rows="10" class="form-control"
+                      minlength="10" maxlength="10000" required><?= e($thread['body']) ?></textarea>
+        </div>
+
+        <button type="submit" class="btn c-btn-primary btn-sm">Save body</button>
+        <button type="button" class="btn btn-link btn-sm"
+                data-bs-toggle="collapse" data-bs-target=".edit-thread-body">
+            Cancel
+        </button>
+    </form>
+<?php endif; ?>
 
 <hr>
 
@@ -76,14 +139,56 @@ $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
     <p class="text-muted">No replies yet.</p>
 <?php else: ?>
     <?php foreach ($replies as $reply): ?>
-        <div id="reply-<?= e((string) $reply['id']) ?>" class="card mb-2">
+        <?php
+        $replyId = (string) $reply['id'];
+        $canEditReply = $currentUser !== null
+            && $currentUser['id'] === $reply['user_id']
+            && $reply['deleted_at'] === null
+            && $reply['removed_by'] === null;
+        ?>
+        <div id="reply-<?= e($replyId) ?>" class="card mb-2">
             <div class="card-body">
                 <div class="text-muted small mb-1">
                     <?= e($reply['author']) ?>
                     &middot;
                     <?= e(format_date($reply['created_at'])) ?>
+                    <?php if ($reply['edited_at'] !== null): ?>
+                        &middot;
+                        edited <?= e(format_date($reply['edited_at'])) ?>
+                    <?php endif; ?>
+                    <?php if ($canEditReply): ?>
+                        &middot;
+                        <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
+                                data-bs-toggle="collapse" data-bs-target=".edit-reply-<?= e($replyId) ?>"
+                                aria-expanded="false"
+                                aria-controls="reply-body-<?= e($replyId) ?> edit-reply-<?= e($replyId) ?>">
+                            Edit
+                        </button>
+                    <?php endif; ?>
                 </div>
-                <?= nl2br(e($reply['body'])) ?>
+                <?php /* Edit and Cancel toggle both elements with this class: the body hides, the form shows. */ ?>
+                <div id="reply-body-<?= e($replyId) ?>" class="collapse show edit-reply-<?= e($replyId) ?>">
+                    <?= nl2br(e($reply['body'])) ?>
+                </div>
+
+                <?php if ($canEditReply): ?>
+                    <form id="edit-reply-<?= e($replyId) ?>" action="/replies/<?= e($replyId) ?>/edit" method="POST"
+                          class="collapse edit-reply-<?= e($replyId) ?>">
+                        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+
+                        <div class="mb-2">
+                            <label for="edit-body-<?= e($replyId) ?>" class="visually-hidden">Edit reply</label>
+                            <textarea id="edit-body-<?= e($replyId) ?>" name="body" rows="5" class="form-control"
+                                      minlength="1" maxlength="10000" required><?= e($reply['body']) ?></textarea>
+                        </div>
+
+                        <button type="submit" class="btn c-btn-primary btn-sm">Save changes</button>
+                        <button type="button" class="btn btn-link btn-sm"
+                                data-bs-toggle="collapse" data-bs-target=".edit-reply-<?= e($replyId) ?>">
+                            Cancel
+                        </button>
+                    </form>
+                <?php endif; ?>
             </div>
         </div>
     <?php endforeach; ?>
