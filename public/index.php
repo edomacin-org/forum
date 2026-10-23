@@ -21,7 +21,9 @@ $router->post('/b/{slug}/new', [ThreadController::class, 'store']);
 $router->post('/threads/{id}/replies', [ThreadController::class, 'reply']);
 $router->get('/threads/{id}/edit', [ThreadController::class, 'edit']);
 $router->post('/threads/{id}/edit', [ThreadController::class, 'update']);
+$router->post('/threads/{id}/delete', [ThreadController::class, 'delete']);
 $router->get('/replies/{id}/edit', [ReplyController::class, 'edit']);
+$router->post('/replies/{id}/delete', [ReplyController::class, 'delete']);
 $router->post('/replies/{id}/edit', [ReplyController::class, 'update']);
 
 // auth endpoints

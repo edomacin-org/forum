@@ -82,4 +82,14 @@ final class ReplyModel extends BaseModel
             ['id' => $id, 'body' => $body]
         );
     }
+
+    public function softDelete(int $id): void
+    {
+        $this->execute(
+            'UPDATE replies
+                SET deleted_at = now()
+                WHERE id = :id',
+            ['id' => $id]
+        );
+    }
 }

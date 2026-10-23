@@ -8,6 +8,7 @@
 /** @var ?array $currentUser */
 $errors ??= [];
 $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
+$threadDeleted = $thread['deleted_at'] !== null;
 $canEditThread = $currentUser !== null
     && $currentUser['id'] === $thread['user_id']
     && $thread['deleted_at'] === null
@@ -22,7 +23,11 @@ $canEditThread = $currentUser !== null
 
 <?php /* Edit title / Edit body toggle both elements with the same class: the text hides, the form shows. */ ?>
 <h1 id="thread-title" class="collapse show edit-thread-title">
-    <?= e($thread['title']) ?>
+    <?php if ($threadDeleted): ?>
+        <span class="text-muted">[deleted]</span>
+    <?php else: ?>
+        <?= e($thread['title']) ?>
+    <?php endif; ?>
     <?php if ($thread['is_locked']): ?>
         <span class="badge text-bg-secondary">Locked</span>
     <?php endif; ?>
@@ -47,8 +52,8 @@ $canEditThread = $currentUser !== null
     </form>
 <?php endif; ?>
 
-<p class="text-muted small">
-    <?= e($thread['author']) ?>
+<div class="text-muted small mb-3">
+    <?= $threadDeleted ? '[deleted]' : e($thread['author']) ?>
     &middot;
     <?= e(format_date($thread['created_at'])) ?>
     &middot;
@@ -70,11 +75,21 @@ $canEditThread = $currentUser !== null
                 aria-expanded="false" aria-controls="thread-body edit-thread-body-form">
             Edit body
         </button>
+        &middot;
+        <form action="/threads/<?= e((string) $thread['id']) ?>/delete" method="POST" class="d-inline"
+              onsubmit="return confirm('Delete this thread?');">
+            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">Delete</button>
+        </form>
     <?php endif; ?>
-</p>
+</div>
 
 <div id="thread-body" class="collapse show edit-thread-body">
-    <p><?= nl2br(e($thread['body'])) ?></p>
+    <?php if ($threadDeleted): ?>
+        <p class="text-muted">[deleted]</p>
+    <?php else: ?>
+        <p><?= nl2br(e($thread['body'])) ?></p>
+    <?php endif; ?>
 </div>
 
 <?php if ($canEditThread): ?>
@@ -101,7 +116,7 @@ $canEditThread = $currentUser !== null
 <div class="d-flex align-items-center gap-2 mb-3">
     <h2 class="h5 mb-0">Replies</h2>
 
-    <?php if ($currentUser !== null && !$isLocked): ?>
+    <?php if ($currentUser !== null && !$isLocked && !$threadDeleted): ?>
         <button type="button" class="btn c-btn-primary btn-sm"
                 data-bs-toggle="collapse" data-bs-target="#reply-form"
                 aria-expanded="<?= $errors !== [] ? 'true' : 'false' ?>" aria-controls="reply-form">
@@ -110,7 +125,9 @@ $canEditThread = $currentUser !== null
     <?php endif; ?>
 </div>
 
-<?php if ($isLocked): ?>
+<?php if ($threadDeleted): ?>
+    <p class="text-muted">This thread was deleted.</p>
+<?php elseif ($isLocked): ?>
     <p class="text-muted"><i class="bi bi-lock"></i>
         <?= $thread['is_locked'] ? 'This thread is locked.' : 'This board is locked.' ?>
     </p>
@@ -141,6 +158,7 @@ $canEditThread = $currentUser !== null
     <?php foreach ($replies as $reply): ?>
         <?php
         $replyId = (string) $reply['id'];
+        $replyDeleted = $reply['deleted_at'] !== null;
         $canEditReply = $currentUser !== null
             && $currentUser['id'] === $reply['user_id']
             && $reply['deleted_at'] === null
@@ -149,7 +167,7 @@ $canEditThread = $currentUser !== null
         <div id="reply-<?= e($replyId) ?>" class="card mb-2">
             <div class="card-body">
                 <div class="text-muted small mb-1">
-                    <?= e($reply['author']) ?>
+                    <?= $replyDeleted ? '[deleted]' : e($reply['author']) ?>
                     &middot;
                     <?= e(format_date($reply['created_at'])) ?>
                     <?php if ($reply['edited_at'] !== null): ?>
@@ -164,11 +182,23 @@ $canEditThread = $currentUser !== null
                                 aria-controls="reply-body-<?= e($replyId) ?> edit-reply-<?= e($replyId) ?>">
                             Edit
                         </button>
+                        &middot;
+                        <form action="/replies/<?= e($replyId) ?>/delete" method="POST" class="d-inline"
+                              onsubmit="return confirm('Delete this reply?');">
+                            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">
+                                Delete
+                            </button>
+                        </form>
                     <?php endif; ?>
                 </div>
                 <?php /* Edit and Cancel toggle both elements with this class: the body hides, the form shows. */ ?>
                 <div id="reply-body-<?= e($replyId) ?>" class="collapse show edit-reply-<?= e($replyId) ?>">
-                    <?= nl2br(e($reply['body'])) ?>
+                    <?php if ($replyDeleted): ?>
+                        <span class="text-muted">[deleted]</span>
+                    <?php else: ?>
+                        <?= nl2br(e($reply['body'])) ?>
+                    <?php endif; ?>
                 </div>
 
                 <?php if ($canEditReply): ?>

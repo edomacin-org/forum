@@ -262,4 +262,26 @@ final class ThreadController extends Controller
 
         $this->redirect('/threads/' . $thread['id']);
     }
+
+    public function delete(string $id): void
+    {
+        $user = $this->requireRole();
+
+        $thread = $this->findEditableThread($id, $user);
+
+        if ($thread === null) {
+            return;
+        }
+
+        if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        (new ThreadModel())->softDelete($thread['id']);
+
+        $this->redirect('/threads/' . $id);
+    }
 }
