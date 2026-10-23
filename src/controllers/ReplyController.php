@@ -83,4 +83,26 @@ final class ReplyController extends Controller
 
         $this->redirect('/threads/' . $reply['thread_id'] . '#reply-' . $reply['id']);
     }
+
+    public function delete(string $id): void
+    {
+        $user = $this->requireRole();
+
+        $reply = $this->findEditableReply($id, $user);
+
+        if ($reply === null) {
+            return;
+        }
+
+        if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        (new ReplyModel())->softDelete($reply['id']);
+
+        $this->redirect('/threads/' . $reply['thread_id'] . '#reply-' . $reply['id']);
+    }
 }

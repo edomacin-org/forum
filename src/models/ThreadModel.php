@@ -90,4 +90,14 @@ final class ThreadModel extends BaseModel
             ]
         );
     }
+
+    public function softDelete(int $id): void
+    {
+        $this->execute(
+            'UPDATE threads
+                SET deleted_at = now()
+                WHERE id = :id',
+            ['id' => $id]
+        );
+    }
 }
