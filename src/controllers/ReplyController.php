@@ -9,6 +9,12 @@ use App\Models\ReplyModel;
 
 final class ReplyController extends Controller
 {
+    /**
+     * Returns the reply if the user may edit it. Otherwise renders 404/403 and returns null.
+     *
+     * @param array<string, mixed> $user
+     * @return array<string, mixed>|null
+     */
     private function findEditableReply(string $id, array $user): ?array
     {
         $reply = (new ReplyModel())->findById((int) $id);
