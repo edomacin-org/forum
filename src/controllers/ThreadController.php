@@ -23,7 +23,10 @@ final class ThreadController extends Controller
         $replies = $replyModel->listForThread($thread['id'], self::REPLIES_PER_PAGE, ($page - 1) * self::REPLIES_PER_PAGE);
 
         $this->render('threads/show', [
-            'title'    => $thread['title'],
+            // The browser tab must not show the original title of deleted or removed content.
+            'title'    => $thread['deleted_at'] === null
+                ? $thread['title']
+                : ($thread['removed_by'] !== null ? '[removed]' : '[deleted]'),
             'thread'   => $thread,
             'replies'  => $replies,
             'page'     => $page,
@@ -283,5 +286,28 @@ final class ThreadController extends Controller
         (new ThreadModel())->softDelete($thread['id']);
 
         $this->redirect('/threads/' . $id);
+    }
+
+    public function remove(string $id): void
+    {
+        $user = $this->requireRole('moderator', 'admin');
+
+        $thread = (new ThreadModel())->findById((int) $id);
+
+        if ($thread === null || $thread['deleted_at'] !== null) {
+            $this->notFound();
+            return;
+        }
+
+        if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        (new ThreadModel())->remove($thread['id'], $user['id']);
+
+        $this->redirect('/threads/' . $thread['id']);
     }
 }

@@ -14,9 +14,11 @@ final class ReplyModel extends BaseModel
         return $this->fetchAll(
             'SELECT r.id, r.thread_id, r.user_id, r.body,
                     r.created_at, r.edited_at, r.deleted_at, r.removed_by,
-                    u.username AS author
+                    u.username AS author,
+                    m.username AS removed_by_name
                FROM replies r
                JOIN users u ON u.id = r.user_id
+               LEFT JOIN users m ON m.id = r.removed_by
               WHERE r.thread_id = :thread_id
               ORDER BY r.created_at ASC, r.id ASC
               LIMIT :limit OFFSET :offset',
@@ -92,4 +94,18 @@ final class ReplyModel extends BaseModel
             ['id' => $id]
         );
     }
+
+    public function remove(int $id, int $moderatorId): void
+    {
+        $this->execute(
+            'UPDATE replies
+                SET deleted_at = now(),
+                    removed_by = :moderator_id
+                WHERE id = :id',
+            ['id' => $id, 'moderator_id' => $moderatorId]
+        );
+    }
+
+
+
 }
