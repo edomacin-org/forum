@@ -13,7 +13,12 @@ final class ThreadController extends Controller
 {
     private const REPLIES_PER_PAGE = 20;
 
-    /** Renders the thread page with one page of replies. Used by show and by reply on validation errors. */
+    /**
+     * Renders the thread page with one page of replies. Used by show and by reply on validation errors.
+     *
+     * @param array<string, mixed>  $thread
+     * @param array<string, string> $errors
+     */
     private function renderThread(array $thread, int $page, array $errors = [], string $oldBody = '', int $status = 200): void
     {
         $replyModel = new ReplyModel();
@@ -36,7 +41,12 @@ final class ThreadController extends Controller
         ], $status);
     }
 
-    /** Returns the thread if the user may edit it. Otherwise renders 404/403 and returns null. */
+    /**
+     * Returns the thread if the user may edit it. Otherwise renders 404/403 and returns null.
+     *
+     * @param array<string, mixed> $user
+     * @return array<string, mixed>|null
+     */
     private function findEditableThread(string $id, array $user): ?array
     {
         $thread = (new ThreadModel())->findById((int) $id);
@@ -205,8 +215,8 @@ final class ThreadController extends Controller
 
         $thread = $this->findEditableThread($id, $user);
 
-        if ($thread === null) {return;} {
-
+        if ($thread === null) {
+            return;
         }
 
         $this->render('threads/edit', [
