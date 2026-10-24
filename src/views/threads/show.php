@@ -8,7 +8,12 @@
 /** @var ?array $currentUser */
 $errors ??= [];
 $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
+// deleted_at is set both when the author deletes and when a moderator removes; removed_by tells them apart.
 $threadDeleted = $thread['deleted_at'] !== null;
+$threadRemoved = $thread['removed_by'] !== null;
+$threadLabel = $threadRemoved ? '[removed]' : '[deleted]';
+// Moderators and admins still see the original text of deleted and removed posts (SRS FR-MOD-03).
+$isModerator = $currentUser !== null && in_array($currentUser['role'], ['moderator', 'admin'], true);
 $canEditThread = $currentUser !== null
     && $currentUser['id'] === $thread['user_id']
     && $thread['deleted_at'] === null
@@ -24,7 +29,10 @@ $canEditThread = $currentUser !== null
 <?php /* Edit title / Edit body toggle both elements with the same class: the text hides, the form shows. */ ?>
 <h1 id="thread-title" class="collapse show edit-thread-title">
     <?php if ($threadDeleted): ?>
-        <span class="text-muted">[deleted]</span>
+        <span class="text-muted"><?= $threadLabel ?></span>
+        <?php if ($isModerator): ?>
+            <small class="text-muted fs-5"><?= e($thread['title']) ?></small>
+        <?php endif; ?>
     <?php else: ?>
         <?= e($thread['title']) ?>
     <?php endif; ?>
@@ -53,7 +61,14 @@ $canEditThread = $currentUser !== null
 <?php endif; ?>
 
 <div class="text-muted small mb-3">
-    <?= $threadDeleted ? '[deleted]' : e($thread['author']) ?>
+    <?php if ($threadDeleted): ?>
+        <?= $threadLabel ?>
+        <?php if ($isModerator): ?>
+            (<?= e($thread['author']) ?>)
+        <?php endif; ?>
+    <?php else: ?>
+        <?= e($thread['author']) ?>
+    <?php endif; ?>
     &middot;
     <?= e(format_date($thread['created_at'])) ?>
     &middot;
@@ -82,11 +97,26 @@ $canEditThread = $currentUser !== null
             <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">Delete</button>
         </form>
     <?php endif; ?>
+    <?php if ($isModerator && !$threadDeleted): ?>
+        &middot;
+        <form action="/threads/<?= e((string) $thread['id']) ?>/remove" method="POST" class="d-inline"
+              onsubmit="return confirm('Remove this thread as a moderator?');">
+            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">Remove</button>
+        </form>
+    <?php endif; ?>
+    <?php if ($isModerator && $threadRemoved): ?>
+        &middot;
+        removed by <?= e($thread['removed_by_name'] ?? 'unknown') ?>
+    <?php endif; ?>
 </div>
 
 <div id="thread-body" class="collapse show edit-thread-body">
     <?php if ($threadDeleted): ?>
-        <p class="text-muted">[deleted]</p>
+        <p class="text-muted"><?= $threadLabel ?></p>
+        <?php if ($isModerator): ?>
+            <p class="text-muted"><?= nl2br(e($thread['body'])) ?></p>
+        <?php endif; ?>
     <?php else: ?>
         <p><?= nl2br(e($thread['body'])) ?></p>
     <?php endif; ?>
@@ -126,7 +156,7 @@ $canEditThread = $currentUser !== null
 </div>
 
 <?php if ($threadDeleted): ?>
-    <p class="text-muted">This thread was deleted.</p>
+    <p class="text-muted">This thread was <?= $threadRemoved ? 'removed by a moderator' : 'deleted' ?>.</p>
 <?php elseif ($isLocked): ?>
     <p class="text-muted"><i class="bi bi-lock"></i>
         <?= $thread['is_locked'] ? 'This thread is locked.' : 'This board is locked.' ?>
@@ -159,6 +189,8 @@ $canEditThread = $currentUser !== null
         <?php
         $replyId = (string) $reply['id'];
         $replyDeleted = $reply['deleted_at'] !== null;
+        $replyRemoved = $reply['removed_by'] !== null;
+        $replyLabel = $replyRemoved ? '[removed]' : '[deleted]';
         $canEditReply = $currentUser !== null
             && $currentUser['id'] === $reply['user_id']
             && $reply['deleted_at'] === null
@@ -167,7 +199,14 @@ $canEditThread = $currentUser !== null
         <div id="reply-<?= e($replyId) ?>" class="card mb-2">
             <div class="card-body">
                 <div class="text-muted small mb-1">
-                    <?= $replyDeleted ? '[deleted]' : e($reply['author']) ?>
+                    <?php if ($replyDeleted): ?>
+                        <?= $replyLabel ?>
+                        <?php if ($isModerator): ?>
+                            (<?= e($reply['author']) ?>)
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <?= e($reply['author']) ?>
+                    <?php endif; ?>
                     &middot;
                     <?= e(format_date($reply['created_at'])) ?>
                     <?php if ($reply['edited_at'] !== null): ?>
@@ -191,11 +230,28 @@ $canEditThread = $currentUser !== null
                             </button>
                         </form>
                     <?php endif; ?>
+                    <?php if ($isModerator && !$replyDeleted): ?>
+                        &middot;
+                        <form action="/replies/<?= e($replyId) ?>/remove" method="POST" class="d-inline"
+                              onsubmit="return confirm('Remove this reply as a moderator?');">
+                            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">
+                                Remove
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                    <?php if ($isModerator && $replyRemoved): ?>
+                        &middot;
+                        removed by <?= e($reply['removed_by_name'] ?? 'unknown') ?>
+                    <?php endif; ?>
                 </div>
                 <?php /* Edit and Cancel toggle both elements with this class: the body hides, the form shows. */ ?>
                 <div id="reply-body-<?= e($replyId) ?>" class="collapse show edit-reply-<?= e($replyId) ?>">
                     <?php if ($replyDeleted): ?>
-                        <span class="text-muted">[deleted]</span>
+                        <span class="text-muted"><?= $replyLabel ?></span>
+                        <?php if ($isModerator): ?>
+                            <div class="text-muted"><?= nl2br(e($reply['body'])) ?></div>
+                        <?php endif; ?>
                     <?php else: ?>
                         <?= nl2br(e($reply['body'])) ?>
                     <?php endif; ?>

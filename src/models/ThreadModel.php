@@ -18,10 +18,12 @@ final class ThreadModel extends BaseModel
                     u.username AS author,
                     b.slug AS board_slug,
                     b.name AS board_name,
-                    b.is_locked AS board_is_locked
+                    b.is_locked AS board_is_locked,
+                    m.username AS removed_by_name
                FROM threads t
                JOIN users u  ON u.id = t.user_id
                JOIN boards b ON b.id = t.board_id
+               LEFT JOIN users m ON m.id = t.removed_by
               WHERE t.id = :id',
             ['id' => $id]
         );
@@ -98,6 +100,17 @@ final class ThreadModel extends BaseModel
                 SET deleted_at = now()
                 WHERE id = :id',
             ['id' => $id]
+        );
+    }
+
+    public function remove(int $id, int $moderatorId): void
+    {
+        $this->execute(
+            'UPDATE threads
+                SET deleted_at = now(),
+                    removed_by = :moderator_id
+                WHERE id = :id',
+            ['id' => $id, 'moderator_id' => $moderatorId]
         );
     }
 }

@@ -13,7 +13,12 @@ final class ThreadController extends Controller
 {
     private const REPLIES_PER_PAGE = 20;
 
-    /** Renders the thread page with one page of replies. Used by show and by reply on validation errors. */
+    /**
+     * Renders the thread page with one page of replies. Used by show and by reply on validation errors.
+     *
+     * @param array<string, mixed>  $thread
+     * @param array<string, string> $errors
+     */
     private function renderThread(array $thread, int $page, array $errors = [], string $oldBody = '', int $status = 200): void
     {
         $replyModel = new ReplyModel();
@@ -23,7 +28,10 @@ final class ThreadController extends Controller
         $replies = $replyModel->listForThread($thread['id'], self::REPLIES_PER_PAGE, ($page - 1) * self::REPLIES_PER_PAGE);
 
         $this->render('threads/show', [
-            'title'    => $thread['title'],
+            // The browser tab must not show the original title of deleted or removed content.
+            'title'    => $thread['deleted_at'] === null
+                ? $thread['title']
+                : ($thread['removed_by'] !== null ? '[removed]' : '[deleted]'),
             'thread'   => $thread,
             'replies'  => $replies,
             'page'     => $page,
@@ -33,7 +41,12 @@ final class ThreadController extends Controller
         ], $status);
     }
 
-    /** Returns the thread if the user may edit it. Otherwise renders 404/403 and returns null. */
+    /**
+     * Returns the thread if the user may edit it. Otherwise renders 404/403 and returns null.
+     *
+     * @param array<string, mixed> $user
+     * @return array<string, mixed>|null
+     */
     private function findEditableThread(string $id, array $user): ?array
     {
         $thread = (new ThreadModel())->findById((int) $id);
@@ -202,8 +215,8 @@ final class ThreadController extends Controller
 
         $thread = $this->findEditableThread($id, $user);
 
-        if ($thread === null) {return;} {
-
+        if ($thread === null) {
+            return;
         }
 
         $this->render('threads/edit', [
@@ -283,5 +296,28 @@ final class ThreadController extends Controller
         (new ThreadModel())->softDelete($thread['id']);
 
         $this->redirect('/threads/' . $id);
+    }
+
+    public function remove(string $id): void
+    {
+        $user = $this->requireRole('moderator', 'admin');
+
+        $thread = (new ThreadModel())->findById((int) $id);
+
+        if ($thread === null || $thread['deleted_at'] !== null) {
+            $this->notFound();
+            return;
+        }
+
+        if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        (new ThreadModel())->remove($thread['id'], $user['id']);
+
+        $this->redirect('/threads/' . $thread['id']);
     }
 }

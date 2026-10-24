@@ -9,6 +9,12 @@ use App\Models\ReplyModel;
 
 final class ReplyController extends Controller
 {
+    /**
+     * Returns the reply if the user may edit it. Otherwise renders 404/403 and returns null.
+     *
+     * @param array<string, mixed> $user
+     * @return array<string, mixed>|null
+     */
     private function findEditableReply(string $id, array $user): ?array
     {
         $reply = (new ReplyModel())->findById((int) $id);
@@ -102,6 +108,29 @@ final class ReplyController extends Controller
         }
 
         (new ReplyModel())->softDelete($reply['id']);
+
+        $this->redirect('/threads/' . $reply['thread_id'] . '#reply-' . $reply['id']);
+    }
+
+    public function remove(string $id): void
+    {
+        $user = $this->requireRole('moderator', 'admin');
+
+        $reply = (new ReplyModel())->findById((int) $id);
+
+        if ($reply === null || $reply['deleted_at'] !== null) {
+            $this->notFound();
+            return;
+        }
+
+        if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        (new ReplyModel())->remove($reply['id'], $user['id']);
 
         $this->redirect('/threads/' . $reply['thread_id'] . '#reply-' . $reply['id']);
     }

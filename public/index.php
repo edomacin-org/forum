@@ -25,6 +25,8 @@ $router->post('/threads/{id}/delete', [ThreadController::class, 'delete']);
 $router->get('/replies/{id}/edit', [ReplyController::class, 'edit']);
 $router->post('/replies/{id}/delete', [ReplyController::class, 'delete']);
 $router->post('/replies/{id}/edit', [ReplyController::class, 'update']);
+$router->post('/threads/{id}/remove', [ThreadController::class, 'remove']);
+$router->post('/replies/{id}/remove', [ReplyController::class, 'remove']);
 
 // auth endpoints
 $router->get('/login', [AuthController::class, 'showLogin']);
