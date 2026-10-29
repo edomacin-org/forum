@@ -8,6 +8,7 @@ use App\Controllers\AuthController;
 use App\Controllers\BoardController;
 use App\Controllers\ReplyController;
 use App\Controllers\ThreadController;
+use App\Controllers\ReportController;
 use App\Core\Env;
 use App\Core\Router;
 
@@ -27,6 +28,8 @@ $router->post('/replies/{id}/delete', [ReplyController::class, 'delete']);
 $router->post('/replies/{id}/edit', [ReplyController::class, 'update']);
 $router->post('/threads/{id}/remove', [ThreadController::class, 'remove']);
 $router->post('/replies/{id}/remove', [ReplyController::class, 'remove']);
+$router->post('/threads/{id}/report', [ReportController::class, 'thread']);
+$router->post('/replies/{id}/report', [ReportController::class, 'reply']);
 
 // auth endpoints
 $router->get('/login', [AuthController::class, 'showLogin']);

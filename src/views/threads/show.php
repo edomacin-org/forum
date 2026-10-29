@@ -18,6 +18,16 @@ $canEditThread = $currentUser !== null
     && $currentUser['id'] === $thread['user_id']
     && $thread['deleted_at'] === null
     && $thread['removed_by'] === null;
+$canReportThread = $currentUser !== null
+    && $currentUser['id'] !== $thread['user_id']
+    && !$threadDeleted;
+// Result of a report, set by ReportController in the redirect URL.
+$reportAlerts = [
+    'sent'      => ['alert-success', 'Thank you, your report has been sent.'],
+    'duplicate' => ['alert-warning', 'You have already reported this content.'],
+    'invalid'   => ['alert-danger', 'Please choose a reason.'],
+];
+$reportAlert = $reportAlerts[$_GET['report'] ?? ''] ?? null;
 ?>
 <p class="mb-2">
     <a href="/b/<?= e(rawurlencode($thread['board_slug'])) ?>" class="text-decoration-none">
@@ -25,6 +35,13 @@ $canEditThread = $currentUser !== null
         <?= e($thread['board_name']) ?>
     </a>
 </p>
+
+<?php if ($reportAlert !== null): ?>
+    <div class="alert <?= $reportAlert[0] ?> alert-dismissible fade show" role="alert">
+        <?= e($reportAlert[1]) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+<?php endif; ?>
 
 <?php /* Edit title / Edit body toggle both elements with the same class: the text hides, the form shows. */ ?>
 <h1 id="thread-title" class="collapse show edit-thread-title">
@@ -109,7 +126,33 @@ $canEditThread = $currentUser !== null
         &middot;
         removed by <?= e($thread['removed_by_name'] ?? 'unknown') ?>
     <?php endif; ?>
+    <?php if ($canReportThread): ?>
+        &middot;
+        <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-muted"
+                data-bs-toggle="collapse" data-bs-target="#report-thread-form"
+                aria-expanded="false" aria-controls="report-thread-form">
+            Report
+        </button>
+    <?php endif; ?>
 </div>
+
+<?php if ($canReportThread): ?>
+    <form id="report-thread-form" action="/threads/<?= e((string) $thread['id']) ?>/report" method="POST"
+          class="collapse mb-3">
+        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+
+        <div class="d-flex gap-2 align-items-center">
+            <label for="report-thread-reason" class="visually-hidden">Reason</label>
+            <select id="report-thread-reason" name="reason" class="form-select form-select-sm w-auto" required>
+                <option value="">Choose a reason</option>
+                <?php foreach (\App\Models\ReportModel::REASONS as $reason): ?>
+                    <option value="<?= e($reason) ?>"><?= e(ucfirst($reason)) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn-outline-danger btn-sm">Send report</button>
+        </div>
+    </form>
+<?php endif; ?>
 
 <div id="thread-body" class="collapse show edit-thread-body">
     <?php if ($threadDeleted): ?>
@@ -195,6 +238,9 @@ $canEditThread = $currentUser !== null
             && $currentUser['id'] === $reply['user_id']
             && $reply['deleted_at'] === null
             && $reply['removed_by'] === null;
+        $canReportReply = $currentUser !== null
+            && $currentUser['id'] !== $reply['user_id']
+            && !$replyDeleted;
         ?>
         <div id="reply-<?= e($replyId) ?>" class="card mb-2">
             <div class="card-body">
@@ -244,6 +290,14 @@ $canEditThread = $currentUser !== null
                         &middot;
                         removed by <?= e($reply['removed_by_name'] ?? 'unknown') ?>
                     <?php endif; ?>
+                    <?php if ($canReportReply): ?>
+                        &middot;
+                        <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-muted"
+                                data-bs-toggle="collapse" data-bs-target="#report-reply-<?= e($replyId) ?>"
+                                aria-expanded="false" aria-controls="report-reply-<?= e($replyId) ?>">
+                            Report
+                        </button>
+                    <?php endif; ?>
                 </div>
                 <?php /* Edit and Cancel toggle both elements with this class: the body hides, the form shows. */ ?>
                 <div id="reply-body-<?= e($replyId) ?>" class="collapse show edit-reply-<?= e($replyId) ?>">
@@ -273,6 +327,25 @@ $canEditThread = $currentUser !== null
                                 data-bs-toggle="collapse" data-bs-target=".edit-reply-<?= e($replyId) ?>">
                             Cancel
                         </button>
+                    </form>
+                <?php endif; ?>
+
+                <?php if ($canReportReply): ?>
+                    <form id="report-reply-<?= e($replyId) ?>" action="/replies/<?= e($replyId) ?>/report"
+                          method="POST" class="collapse mt-2">
+                        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+
+                        <div class="d-flex gap-2 align-items-center">
+                            <label for="report-reason-<?= e($replyId) ?>" class="visually-hidden">Reason</label>
+                            <select id="report-reason-<?= e($replyId) ?>" name="reason"
+                                    class="form-select form-select-sm w-auto" required>
+                                <option value="">Choose a reason</option>
+                                <?php foreach (\App\Models\ReportModel::REASONS as $reason): ?>
+                                    <option value="<?= e($reason) ?>"><?= e(ucfirst($reason)) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Send report</button>
+                        </div>
                     </form>
                 <?php endif; ?>
             </div>
