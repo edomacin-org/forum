@@ -30,7 +30,10 @@ $router->post('/threads/{id}/remove', [ThreadController::class, 'remove']);
 $router->post('/replies/{id}/remove', [ReplyController::class, 'remove']);
 $router->post('/threads/{id}/report', [ReportController::class, 'thread']);
 $router->post('/replies/{id}/report', [ReportController::class, 'reply']);
-
+$router->post('/threads/{id}/lock', [ThreadController::class, 'lock']);
+$router->post('/threads/{id}/unlock', [ThreadController::class, 'unlock']);
+$router->post('/threads/{id}/pin', [ThreadController::class, 'pin']);
+$router->post('/threads/{id}/unpin', [ThreadController::class, 'unpin']);
 // auth endpoints
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->get('/register', [AuthController::class, 'showRegister']);

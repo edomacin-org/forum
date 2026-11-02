@@ -64,6 +64,32 @@ final class ThreadController extends Controller
         return $thread;
     }
 
+    /**
+     * Locks, unlocks, pins or unpins a thread. Only moderators and admins.
+     */
+    private function changeFlag(string $id, string $flag, bool $value): void
+    {
+        $this->requireRole('moderator', 'admin');
+
+        $thread = (new ThreadModel())->findById((int) $id);
+
+        if ($thread === null || $thread['deleted_at'] !== null) {
+            $this->notFound();
+            return;
+        }
+
+        if (!csrf_validate($_POST['csrf_token'] ?? null)) {
+            $this->render('errors/403', [
+                'title' => 'Forbidden',
+            ], 403);
+            return;
+        }
+
+        (new ThreadModel())->setFlag($thread['id'], $flag, $value);
+
+        $this->redirect('/threads/' . $thread['id']);
+    }
+
     public function show(string $id): void
     {
         $thread = (new ThreadModel())->findById((int) $id);
@@ -319,5 +345,25 @@ final class ThreadController extends Controller
         (new ThreadModel())->remove($thread['id'], $user['id']);
 
         $this->redirect('/threads/' . $thread['id']);
+    }
+
+    public function lock(string $id): void
+    {
+        $this->changeFlag($id, 'locked', true);
+    }
+
+    public function unlock(string $id): void
+    {
+        $this->changeFlag($id, 'locked', false);
+    }
+
+    public function pin(string $id): void
+    {
+        $this->changeFlag($id, 'pinned', true);
+    }
+
+    public function unpin(string $id): void
+    {
+        $this->changeFlag($id, 'pinned', false);
     }
 }
