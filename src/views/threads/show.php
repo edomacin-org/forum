@@ -28,6 +28,9 @@ $reportAlerts = [
     'invalid'   => ['alert-danger', 'Please choose a reason.'],
 ];
 $reportAlert = $reportAlerts[$_GET['report'] ?? ''] ?? null;
+// Moderator buttons show the opposite of the current state.
+$lockAction = $thread['is_locked'] ? 'unlock' : 'lock';
+$pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
 ?>
 <p class="mb-2">
     <a href="/b/<?= e(rawurlencode($thread['board_slug'])) ?>" class="text-decoration-none">
@@ -52,6 +55,9 @@ $reportAlert = $reportAlerts[$_GET['report'] ?? ''] ?? null;
         <?php endif; ?>
     <?php else: ?>
         <?= e($thread['title']) ?>
+    <?php endif; ?>
+    <?php if ($thread['is_pinned']): ?>
+        <span class="badge text-bg-secondary"><i class="bi bi-pin-angle-fill"></i> Pinned</span>
     <?php endif; ?>
     <?php if ($thread['is_locked']): ?>
         <span class="badge text-bg-secondary">Locked</span>
@@ -120,6 +126,16 @@ $reportAlert = $reportAlerts[$_GET['report'] ?? ''] ?? null;
               onsubmit="return confirm('Remove this thread as a moderator?');">
             <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
             <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">Remove</button>
+        </form>
+        &middot;
+        <form action="/threads/<?= e((string) $thread['id']) ?>/<?= $lockAction ?>" method="POST" class="d-inline">
+            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline"><?= ucfirst($lockAction) ?></button>
+        </form>
+        &middot;
+        <form action="/threads/<?= e((string) $thread['id']) ?>/<?= $pinAction ?>" method="POST" class="d-inline">
+            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline"><?= ucfirst($pinAction) ?></button>
         </form>
     <?php endif; ?>
     <?php if ($isModerator && $threadRemoved): ?>

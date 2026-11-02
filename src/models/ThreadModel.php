@@ -113,4 +113,19 @@ final class ThreadModel extends BaseModel
             ['id' => $id, 'moderator_id' => $moderatorId]
         );
     }
+
+    public function setFlag(int $id, string $flag, bool $value): void
+    {
+        $column = match ($flag) {
+            'locked' => 'is_locked',
+            'pinned' => 'is_pinned',
+        };
+
+        $this->execute(
+            "UPDATE threads
+                SET {$column} = :value
+                WHERE id = :id",
+            ['id' => $id, 'value' => $value ? 'true' : 'false']
+        );
+    }
 }
