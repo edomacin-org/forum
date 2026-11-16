@@ -4,7 +4,7 @@
 !.env.example
 
 # Uploaded user images (created at runtime)
-uploads/
+uploads/*
 !uploads/.gitkeep
 
 # PHP and Composer (the project uses no libraries, but tools may create these)

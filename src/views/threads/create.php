@@ -7,7 +7,7 @@ $errors ??= [];
 ?>
 <h1 class="mb-3 h-4">New thread in <?= e($board['name']) ?></h1>
 
-<form action="/b/<?= e($board['slug']) ?>/new" method="POST">
+<form action="/b/<?= e($board['slug']) ?>/new" method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
 
     <div class="mb-3">
@@ -27,6 +27,17 @@ $errors ??= [];
                   minlength="10" maxlength="10000" required><?= e($old_body ?? '') ?></textarea>
         <?php if (isset($errors['body'])): ?>
             <div class="invalid-feedback"><?= e($errors['body']) ?></div>
+        <?php endif; ?>
+    </div>
+
+    <div class="mb-3">
+        <label for="images" class="form-label">Images (optional)</label>
+        <input type="file" id="images" name="images[]"
+               class="form-control <?= isset($errors['images']) ? 'is-invalid' : '' ?>"
+               accept="image/jpeg,image/png,image/webp" multiple>
+        <div class="form-text">Up to 3 images, 5 MB each. JPEG, PNG, or WebP.</div>
+        <?php if (isset($errors['images'])): ?>
+            <div class="invalid-feedback"><?= e($errors['images']) ?></div>
         <?php endif; ?>
     </div>
 

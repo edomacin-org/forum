@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Models\AttachmentModel;
 use App\Models\BoardModel;
 use App\Models\ReplyModel;
 use App\Models\ThreadModel;
+use App\Services\ImageService;
 
 final class ThreadController extends Controller
 {
@@ -26,18 +28,20 @@ final class ThreadController extends Controller
         $pages = max(1, (int) ceil($total / self::REPLIES_PER_PAGE));
         $page = min($page, $pages);
         $replies = $replyModel->listForThread($thread['id'], self::REPLIES_PER_PAGE, ($page - 1) * self::REPLIES_PER_PAGE);
+        $attachments = (new AttachmentModel())->listForThread((int) $thread['id']);
 
         $this->render('threads/show', [
             // The browser tab must not show the original title of deleted or removed content.
-            'title'    => $thread['deleted_at'] === null
+            'title'       => $thread['deleted_at'] === null
                 ? $thread['title']
                 : ($thread['removed_by'] !== null ? '[removed]' : '[deleted]'),
-            'thread'   => $thread,
-            'replies'  => $replies,
-            'page'     => $page,
-            'pages'    => $pages,
-            'errors'   => $errors,
-            'old_body' => $oldBody,
+            'thread'      => $thread,
+            'replies'     => $replies,
+            'attachments' => $attachments,
+            'page'        => $page,
+            'pages'       => $pages,
+            'errors'      => $errors,
+            'old_body'    => $oldBody,
         ], $status);
     }
 
@@ -170,6 +174,14 @@ final class ThreadController extends Controller
             $errors['body'] = 'Body must be between 10 and 10000 characters.';
         }
 
+        $imageService = new ImageService();
+        $files = ImageService::normalize($_FILES['images'] ?? []);
+
+        $imageErrors = $imageService->validate($files);
+        if ($imageErrors !== []) {
+            $errors['images'] = implode(' ', $imageErrors);
+        }
+
         if ($errors !== []) {
             $this->render('threads/create', [
                 'title'     => 'New thread',
@@ -181,7 +193,31 @@ final class ThreadController extends Controller
             return;
         }
 
-        $threadId = (new ThreadModel())->create($board['id'], $user['id'], $title, $body);
+        $stored = [];
+
+        try {
+            // Files are written first; if the database insert fails, they are deleted below.
+            $stored = $imageService->storeAll($files);
+            $threadId = (new ThreadModel())->createWithAttachments(
+                (int) $board['id'],
+                (int) $user['id'],
+                $title,
+                $body,
+                $stored
+            );
+        } catch (\Throwable $e) {
+            error_log($e->getMessage());
+            $imageService->delete(array_column($stored, 'file_path'));
+
+            $this->render('threads/create', [
+                'title'     => 'New thread',
+                'board'     => $board,
+                'errors'    => ['images' => 'The thread could not be saved. Please try again.'],
+                'old_title' => $title,
+                'old_body'  => $body,
+            ], 500);
+            return;
+        }
 
         $this->redirect('/threads/' . $threadId);
     }

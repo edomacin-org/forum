@@ -77,6 +77,29 @@ final class ThreadModel extends BaseModel
         return (int) $row['id'];
     }
 
+    /**
+     * Creates a thread and its attachment rows in one transaction.
+     *
+     * @param array<int, array{file_path: string, mime: string, width: int, height: int}> $attachments
+     */
+    public function createWithAttachments(
+        int $boardId,
+        int $userId,
+        string $title,
+        string $body,
+        array $attachments
+    ): int {
+        return $this->transaction(function () use ($boardId, $userId, $title, $body, $attachments): int {
+            $threadId = $this->create($boardId, $userId, $title, $body);
+
+            if ($attachments !== []) {
+                (new AttachmentModel($this->db))->insertManyForThread($threadId, $userId, $attachments);
+            }
+
+            return $threadId;
+        });
+    }
+
     public function update(int $id, string $title, string $body): void
     {
         $this->execute(

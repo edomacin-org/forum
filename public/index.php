@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
+use App\Controllers\AttachmentController;
 use App\Controllers\AuthController;
 use App\Controllers\BoardController;
 use App\Controllers\ReplyController;
 use App\Controllers\ThreadController;
 use App\Controllers\ReportController;
-use App\Core\Env;
 use App\Core\Router;
 
 $router = new Router();
@@ -17,6 +17,7 @@ $router = new Router();
 $router->get('/', [BoardController::class, 'index']);
 $router->get('/b/{slug}', [BoardController::class, 'show']);
 $router->get('/threads/{id}', [ThreadController::class, 'show']);
+$router->get('/attachments/{id}', [AttachmentController::class, 'show']);
 $router->get('/b/{slug}/new', [ThreadController::class, 'create']);
 $router->post('/b/{slug}/new', [ThreadController::class, 'store']);
 $router->post('/threads/{id}/replies', [ThreadController::class, 'reply']);

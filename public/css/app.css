@@ -30,3 +30,11 @@
     background-color: var(--background);
     border-color: var(--background);
 }
+
+.attachment-thumb {
+    width: 160px;
+    height: 160px;
+    object-fit: cover;
+    border: 1px solid #dee2e6;
+    border-radius: .375rem;
+}

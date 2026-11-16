@@ -1,12 +1,14 @@
 <?php
 /** @var array $thread */
 /** @var array $replies */
+/** @var array $attachments */
 /** @var int $page */
 /** @var int $pages */
 /** @var ?array $errors */
 /** @var ?string $old_body */
 /** @var ?array $currentUser */
 $errors ??= [];
+$attachments ??= [];
 $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
 // deleted_at is set both when the author deletes and when a moderator removes; removed_by tells them apart.
 $threadDeleted = $thread['deleted_at'] !== null;
@@ -198,6 +200,22 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
             Cancel
         </button>
     </form>
+<?php endif; ?>
+
+<?php if ($attachments !== [] && (!$threadDeleted || $isModerator)): ?>
+    <div class="d-flex flex-wrap gap-2 my-3">
+        <?php foreach ($attachments as $attachment): ?>
+            <?php $attachmentUrl = '/attachments/' . $attachment['id']; ?>
+            <a href="<?= e($attachmentUrl) ?>" target="_blank" rel="noopener">
+                <img src="<?= e($attachmentUrl) ?>"
+                     class="attachment-thumb"
+                     alt="Thread image"
+                     width="<?= e((string) $attachment['width']) ?>"
+                     height="<?= e((string) $attachment['height']) ?>"
+                     loading="lazy">
+            </a>
+        <?php endforeach; ?>
+    </div>
 <?php endif; ?>
 
 <hr>
