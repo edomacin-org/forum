@@ -34,6 +34,12 @@
                             <i class="bi bi-gear me-1"></i>
                             Admin
                         </a>
+
+                        <a href="/admin/statistics"
+                           class="text-decoration-none c-text-primary">
+                            <i class="bi bi-bar-chart me-1"></i>
+                            Statistics
+                        </a>
                     <?php endif; ?>
 
                     <a href="/account"

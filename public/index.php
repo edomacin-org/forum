@@ -46,6 +46,7 @@ $router->get('/account', [AuthController::class, 'showAccount']);
 
 // admin endpoints
 $router->get('/admin', [AdminController::class, 'index']);
+$router->get('/admin/statistics', [AdminController::class, 'statistics']);
 $router->post('/admin/users/{id}/role', [AdminController::class, 'updateRole']);
 $router->post('/admin/users/{id}/block', [AdminController::class, 'block']);
 $router->post('/admin/users/{id}/unblock', [AdminController::class, 'unblock']);

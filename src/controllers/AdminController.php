@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\BoardModel;
+use App\Models\StatisticsModel;
 use App\Models\UserModel;
 
 final class AdminController extends Controller
@@ -36,6 +37,23 @@ final class AdminController extends Controller
         $this->requireRole('admin');
 
         $this->renderAdmin($this->pageParam('upage'), $this->pageParam('bpage'));
+    }
+
+    public function statistics(): void
+    {
+        $this->requireRole('admin');
+
+        $model = new StatisticsModel();
+
+        $this->render('admin/statistics', [
+            'title'           => 'Statistics',
+            'totals'          => $model->totals(),
+            'activity'        => $model->activityByDay(14),
+            'topBoards'       => $model->topBoards(6),
+            'topThreads'      => $model->topThreadsByReplies(5),
+            'topLikedThreads' => $model->topThreadsByLikes(5),
+            'topUsers'        => $model->mostActiveUsers(5),
+        ]);
     }
 
     public function updateRole(string $id): void
