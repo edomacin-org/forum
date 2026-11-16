@@ -10,6 +10,7 @@ use App\Controllers\BoardController;
 use App\Controllers\ReplyController;
 use App\Controllers\ThreadController;
 use App\Controllers\ReportController;
+use App\Controllers\AdminController;
 use App\Core\Router;
 
 $router = new Router();
@@ -42,6 +43,16 @@ $router->post('/login', [AuthController::class, 'login']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->get('/logout', [AuthController::class, 'logout']);
 $router->get('/account', [AuthController::class, 'showAccount']);
+
+// admin endpoints
+$router->get('/admin', [AdminController::class, 'index']);
+$router->post('/admin/users/{id}/role', [AdminController::class, 'updateRole']);
+$router->post('/admin/users/{id}/block', [AdminController::class, 'block']);
+$router->post('/admin/users/{id}/unblock', [AdminController::class, 'unblock']);
+$router->post('/admin/boards', [AdminController::class, 'createBoard']);
+$router->post('/admin/boards/{id}/update', [AdminController::class, 'updateBoard']);
+$router->post('/admin/boards/{id}/lock', [AdminController::class, 'lockBoard']);
+$router->post('/admin/boards/{id}/unlock', [AdminController::class, 'unlockBoard']);
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 $router->dispatch($_SERVER['REQUEST_METHOD'], $path);

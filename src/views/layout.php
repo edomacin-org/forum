@@ -28,6 +28,14 @@
 
             <nav class="d-flex align-items-center gap-3">
                 <?php if ($currentUser): ?>
+                    <?php if ($currentUser['role'] === 'admin'): ?>
+                        <a href="/admin"
+                           class="text-decoration-none c-text-primary">
+                            <i class="bi bi-gear me-1"></i>
+                            Admin
+                        </a>
+                    <?php endif; ?>
+
                     <a href="/account"
                        class="text-decoration-none c-text-primary">
                         <i class="bi bi-person-circle me-1"></i>

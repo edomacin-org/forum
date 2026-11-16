@@ -36,3 +36,19 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
+
+// Refresh the logged-in user from the database so role changes and blocks
+// take effect on the next request (SRS FR-AUTH-07).
+if (!empty($_SESSION['user']['id'])) {
+    $sessionUser = (new \App\Models\UserModel())->findById((int) $_SESSION['user']['id']);
+
+    if ($sessionUser === null || (bool) $sessionUser['is_banned']) {
+        unset($_SESSION['user']);
+    } else {
+        $_SESSION['user'] = [
+            'id'       => (int) $sessionUser['id'],
+            'username' => $sessionUser['username'],
+            'role'     => $sessionUser['role'],
+        ];
+    }
+}
