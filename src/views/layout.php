@@ -42,6 +42,14 @@
                         </a>
                     <?php endif; ?>
 
+                    <?php if (in_array($currentUser['role'], ['moderator', 'admin'], true)): ?>
+                        <a href="/moderation/reports"
+                           class="text-decoration-none c-text-primary">
+                            <i class="bi bi-flag me-1"></i>
+                            Moderation
+                        </a>
+                    <?php endif; ?>
+
                     <a href="/account"
                        class="text-decoration-none c-text-primary">
                         <i class="bi bi-person-circle me-1"></i>
