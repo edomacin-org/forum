@@ -7,6 +7,7 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 use App\Controllers\AttachmentController;
 use App\Controllers\AuthController;
 use App\Controllers\BoardController;
+use App\Controllers\ModerationController;
 use App\Controllers\ReplyController;
 use App\Controllers\ThreadController;
 use App\Controllers\ReportController;
@@ -36,6 +37,10 @@ $router->post('/threads/{id}/lock', [ThreadController::class, 'lock']);
 $router->post('/threads/{id}/unlock', [ThreadController::class, 'unlock']);
 $router->post('/threads/{id}/pin', [ThreadController::class, 'pin']);
 $router->post('/threads/{id}/unpin', [ThreadController::class, 'unpin']);
+$router->get('/moderation/reports', [ModerationController::class, 'queue']);
+$router->post('/moderation/reports/{id}/review', [ModerationController::class, 'review']);
+$router->post('/moderation/reports/{id}/resolve', [ModerationController::class, 'resolve']);
+$router->post('/moderation/reports/{id}/dismiss', [ModerationController::class, 'dismiss']);
 // auth endpoints
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->get('/register', [AuthController::class, 'showRegister']);
