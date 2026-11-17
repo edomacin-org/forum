@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\Env;
 use App\Models\AttachmentModel;
 use App\Models\BoardModel;
 use App\Models\ReplyModel;
@@ -101,6 +102,23 @@ final class ThreadController extends Controller
         if ($thread === null) {
             $this->notFound();
             return;
+        }
+
+        // Views are counted only for visible threads (UC-02, FR-VIEW-01 to FR-VIEW-04).
+        if ($thread['deleted_at'] === null) {
+            $user = $this->currentUser();
+
+            if ($user !== null) {
+                $counted = (new ThreadModel())->recordView($thread['id'], $user['id'], null);
+            } else {
+                $ipHash = hash('sha256', Env::get('VIEW_SALT', '') . $_SERVER['REMOTE_ADDR']);
+                $counted = (new ThreadModel())->recordView($thread['id'], null, $ipHash);
+            }
+
+            // $thread was loaded before the update, so show the new count right away.
+            if ($counted) {
+                $thread['view_count']++;
+            }
         }
 
         $page = max(1, (int) ($_GET['page'] ?? 1));
@@ -402,4 +420,6 @@ final class ThreadController extends Controller
     {
         $this->changeFlag($id, 'pinned', false);
     }
+
+
 }

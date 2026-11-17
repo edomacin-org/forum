@@ -151,4 +151,20 @@ final class ThreadModel extends BaseModel
             ['id' => $id, 'value' => $value ? 'true' : 'false']
         );
     }
+
+    public function recordView(int $threadId, ?int $userId, ?string $ipHash): bool
+    {
+        return $this->execute(
+            "WITH ins AS (
+                INSERT INTO thread_views (thread_id, user_id, ip_hash)
+                VALUES (:thread_id, :user_id, :ip_hash)
+                ON CONFLICT DO NOTHING
+                RETURNING thread_id
+            )
+            UPDATE threads
+                SET view_count = view_count + 1
+                WHERE id IN (SELECT thread_id FROM ins)",
+            ['thread_id' => $threadId, 'user_id' => $userId, 'ip_hash' => $ipHash]
+        ) > 0;
+    }
 }
