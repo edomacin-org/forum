@@ -41,6 +41,7 @@ $router->get('/moderation/reports', [ModerationController::class, 'queue']);
 $router->post('/moderation/reports/{id}/review', [ModerationController::class, 'review']);
 $router->post('/moderation/reports/{id}/resolve', [ModerationController::class, 'resolve']);
 $router->post('/moderation/reports/{id}/dismiss', [ModerationController::class, 'dismiss']);
+
 // auth endpoints
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->get('/register', [AuthController::class, 'showRegister']);
