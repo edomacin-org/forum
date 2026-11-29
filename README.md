@@ -24,11 +24,21 @@ cp .env.example .env
 Development (PostgreSQL only, PHP runs locally):
 
 ```bash
-docker compose up -d
-php -S localhost:8000 -t public
+docker compose up -d              # start PostgreSQL
+php bin/migrate.php               # create the tables
+php bin/seed.php                  # load demo data (development only)
+php -S localhost:8000 -t public   # start the app
 ```
 
 Open http://localhost:8000 in the browser.
+
+The seed creates demo accounts for every role. All of them use the password `Password123!`, for example:
+
+| Username | Role |
+|---|---|
+| `admin_harvest` | admin |
+| `mod_sarah_olsen` | moderator |
+| `nodtill32` | user |
 
 Production (PostgreSQL and the PHP application with Apache):
 
@@ -36,7 +46,7 @@ Production (PostgreSQL and the PHP application with Apache):
 docker compose -f compose.prod.yml up -d --build
 ```
 
-The application is then available on port 80. Production must be served over HTTPS in front of this container.
+Migrations run automatically before the app starts. The application is then available on port 80 (`APP_PORT` in `.env`). Production must be served over HTTPS in front of this container. Set a real `VIEW_SALT` and `DB_PASSWORD` in `.env` before the first start.
 
 To stop the containers:
 
@@ -48,8 +58,8 @@ Add `-f compose.prod.yml` to stop the production stack.
 
 ## Database Containers
 
-- `compose.yml` (development) starts one container, `postgres`, with PostgreSQL 16. Data is kept in a named Docker volume so it survives restarts.
-- `compose.prod.yml` (production) starts two containers: `postgres` with the same image and a persistent volume, and `app` with PHP and Apache built from the `Dockerfile`. The app container waits until PostgreSQL is healthy.
+- `compose.yml` (development) starts one container, `postgres`, with PostgreSQL 18. Data is kept in a named Docker volume so it survives restarts.
+- `compose.prod.yml` (production) starts `postgres` with the same image and a persistent volume, a one-time `migrate` container that applies the migrations, and `app` with PHP and Apache built from the `Containerfile`. The app starts only after the migrations succeed. Uploaded images are kept in their own volume.
 
 Database credentials are read from the `.env` file. Do not commit `.env`.
 
@@ -58,19 +68,27 @@ Database credentials are read from the `.env` file. Do not commit `.env`.
 ```
 forum/
 ├── public/              Web root. Only this folder is exposed by Apache.
-│   ├── index.php        Front controller, entry point for all requests
+│   ├── index.php        Front controller and list of all routes
+│   ├── .htaccess        Sends every non-file request to index.php
 │   ├── css/             Stylesheets
-│   └── js/              JavaScript (likes, form helpers)
+│   └── js/app.js        JavaScript for likes (fetch)
 ├── src/
-│   ├── controllers/     Handle requests, call models, choose views
-│   ├── models/          Database access with PDO and business rules
+│   ├── bootstrap.php    Autoloader, .env, session, CSRF token
+│   ├── core/            Router, base controller and model, database, helpers
+│   ├── controllers/     Handle requests, check access, call models, choose views
+│   ├── models/          Database access with PDO prepared statements
+│   ├── services/        ImageService: validates and re-encodes uploads
 │   └── views/           HTML templates (escaped output only)
+├── db/
+│   ├── migrations/      Schema, applied in order by bin/migrate.php
+│   └── seeds/           Demo data for development
+├── bin/                 migrate.php and seed.php
 ├── docs/
 │   └── SRS.md           Software Requirements Specification
 ├── uploads/             Uploaded images (created at runtime, not in Git)
 ├── compose.yml          Development stack (PostgreSQL)
-├── compose.prod.yml     Production stack (PostgreSQL and PHP with Apache)
-├── Dockerfile           PHP and Apache image for production
+├── compose.prod.yml     Production stack (PostgreSQL, migrations, PHP with Apache)
+├── Containerfile        PHP and Apache image for production
 ├── .env.example         Example environment variables
 └── README.md
 ```

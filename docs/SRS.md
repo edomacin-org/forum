@@ -198,20 +198,21 @@ The public folder is the only folder exposed by the web server. Uploaded images 
 
 The system has the following pages. All pages must work on screens from 360 px wide and up.
 
-| Page | Route (example) | Actors |
+| Page | Route | Actors |
 |---|---|---|
 | Home (list of boards) | `/` | All |
-| Board (list of threads) | `/boards/{slug}` | All |
+| Board (list of threads) | `/b/{slug}` | All |
 | Thread (opening post and replies) | `/threads/{id}` | All |
-| New thread form | `/boards/{slug}/threads/new` | User, Moderator, Admin |
+| New thread form | `/b/{slug}/new` | User, Moderator, Admin |
 | Reply form (on thread page) | `/threads/{id}/replies` | User, Moderator, Admin |
 | Login | `/login` | Guest |
 | Registration | `/register` | Guest |
 | Edit own post | `/threads/{id}/edit`, `/replies/{id}/edit` | Author |
-| Report form | `/threads/{id}/report`, `/replies/{id}/report` | User, Moderator, Admin |
+| Report form (on thread page) | `/threads/{id}/report`, `/replies/{id}/report` | User, Moderator, Admin |
+| Like and unlike (fetch, JSON) | `/replies/{id}/like`, `/replies/{id}/unlike` | User, Moderator, Admin |
 | Moderation queue | `/moderation/reports` | Moderator, Admin |
-| Admin: users | `/admin/users` | Admin |
-| Admin: boards | `/admin/boards` | Admin |
+| Admin: users and boards | `/admin` | Admin |
+| Admin: statistics | `/admin/statistics` | Admin |
 
 #### 3.1.2 Hardware Interfaces
 
@@ -219,7 +220,7 @@ None. The application runs on a standard server and is accessed by a browser.
 
 #### 3.1.3 Software Interfaces
 
-- PostgreSQL 16 (database)
+- PostgreSQL 18 (database)
 - PHP 8.2 or newer with PDO (pgsql), finfo, GD, and session extensions
 - Apache 2.4 with `mod_rewrite` (production container)
 - Docker and Docker Compose (development and production environments)
@@ -578,7 +579,7 @@ Include relationships: UC-05 and UC-06 include UC-18 when the user adds images. 
   2. The system loads all boards ordered by `position`.
   3. The system shows each board with its name and description.
   4. The actor selects a board.
-  5. The system opens `/boards/{slug}` and lists threads (pinned first, then by `last_activity_at`).
+  5. The system opens `/b/{slug}` and lists threads (pinned first, then by `last_activity_at`).
 - Alternative flow: if no boards exist, the system shows a message that there are no boards yet.
 - Postconditions: none.
 
@@ -723,7 +724,7 @@ Include relationships: UC-05 and UC-06 include UC-18 when the user adds images. 
 
 - Actors: Admin
 - Main flow:
-  1. The admin opens `/admin/users` and searches for a user.
+  1. The admin opens `/admin` and finds the user in the user list.
   2. The admin selects Block or Unblock.
   3. The system sets `is_banned`.
   4. The system prevents login and logs out the user on the next request.
@@ -732,13 +733,13 @@ Include relationships: UC-05 and UC-06 include UC-18 when the user adds images. 
 **UC-16 Change user role**
 
 - Actors: Admin
-- Main flow: the admin opens the user in `/admin/users`, selects a new role, and saves. The system updates `role`.
+- Main flow: the admin finds the user in `/admin`, selects a new role, and saves. The system updates `role`.
 - Alternative flow: the admin tries to remove their own admin role, or to remove the last admin. The system refuses (FR-USR-04, FR-USR-06).
 
 **UC-17 Manage boards**
 
 - Actors: Admin
-- Main flow: the admin opens `/admin/boards`, creates or edits a board (name, slug, description, position), or locks it. The system validates that the slug is unique and URL-safe.
+- Main flow: the admin opens `/admin`, creates or edits a board (name, slug, description, position), or locks it. The system validates that the slug is unique and URL-safe.
 
 **UC-18 Upload attachments**
 
@@ -822,7 +823,7 @@ sequenceDiagram
     participant FS as Uploads folder
 
     U->>B: Fills title, body, selects 2 images
-    B->>C: POST /boards/{slug}/threads
+    B->>C: POST /b/{slug}/new
     C->>V: Check session, role, CSRF token
     V-->>C: OK
     C->>C: Validate title and body length
@@ -851,14 +852,14 @@ If any step before COMMIT fails, the controller rolls back the transaction and d
 sequenceDiagram
     actor U as User
     participant B as Browser (JS)
-    participant C as LikeController
-    participant M as ReplyLikeModel
+    participant C as ReplyController
+    participant M as ReplyModel
     participant DB as PostgreSQL
 
     U->>B: Clicks like button
     B->>C: fetch POST /replies/{id}/like (JSON, CSRF token)
     C->>C: Check login, CSRF, not own reply
-    C->>M: add(user_id, reply_id)
+    C->>M: like(reply_id, user_id)
     M->>DB: INSERT INTO reply_likes ON CONFLICT DO NOTHING
     M->>DB: SELECT count(*) FROM reply_likes WHERE reply_id = ?
     DB-->>M: count
@@ -866,6 +867,8 @@ sequenceDiagram
     C-->>B: 200 JSON {liked: true, count: n}
     B->>U: Updates button and count without reload
 ```
+
+Unliking works the same way with `POST /replies/{id}/unlike`, which deletes the row and returns `{liked: false, count: n}`. The browser chooses the endpoint from the button's current state.
 
 ### 6.3 Reporting and Resolving Content
 
