@@ -263,7 +263,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
         <?= $thread['is_locked'] ? 'This thread is locked.' : 'This board is locked.' ?>
     </p>
 <?php elseif ($currentUser === null): ?>
-    <p><a href="/login">Log in</a> to reply.</p>
+    <p><a href="<?= e(login_url()) ?>">Log in</a> to reply.</p>
 <?php else: ?>
     <form id="reply-form" action="/threads/<?= e((string) $thread['id']) ?>/replies" method="POST"
           enctype="multipart/form-data" class="collapse mb-3 <?= $errors !== [] ? 'show' : '' ?>">

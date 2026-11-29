@@ -43,8 +43,11 @@
 
 </div>
 
-<?php /* Log out button. It ends the session and returns to the home page. */ ?>
-<a href="/logout" class="btn btn-outline-danger">
-    <i class="bi bi-box-arrow-right me-1"></i>
-    Log out
-</a>
+<?php /* Log out button. A POST form with the CSRF token, so other sites cannot log the user out (FR-AUTH-06). */ ?>
+<form action="/logout" method="POST">
+    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+    <button type="submit" class="btn btn-outline-danger">
+        <i class="bi bi-box-arrow-right me-1"></i>
+        Log out
+    </button>
+</form>

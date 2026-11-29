@@ -71,7 +71,7 @@
                     </a>
                 <?php else: ?>
                     <?php /* Guests: log in and register. */ ?>
-                    <a href="/login"
+                    <a href="<?= e(login_url()) ?>"
                        class="text-decoration-none c-text-primary">
                         <i class="bi bi-box-arrow-in-right me-1"></i>
                         Log in
