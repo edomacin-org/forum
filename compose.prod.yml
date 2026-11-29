@@ -11,7 +11,7 @@ name: forum-prod
 
 x-app-build: &app-build
   context: .
-  dockerfile: Dockerfile
+  dockerfile: Containerfile
 
 x-app-env: &app-env
   DB_HOST: postgres
@@ -19,7 +19,7 @@ x-app-env: &app-env
   DB_NAME: ${DB_NAME}
   DB_USER: ${DB_USER}
   DB_PASSWORD: ${DB_PASSWORD}
-  IP_HASH_SALT: ${IP_HASH_SALT}
+  VIEW_SALT: ${VIEW_SALT}
   UPLOAD_PATH: /var/www/uploads
   APP_ENV: production
 

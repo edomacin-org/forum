@@ -1,0 +1,6 @@
+# Front controller: every request that is not a real file (CSS, JS) goes to
+# index.php, where the router picks the controller. Used by Apache in production.
+RewriteEngine On
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]
