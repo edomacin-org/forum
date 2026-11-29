@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+/*
+ * Front controller: every request goes through this file.
+ *
+ * The web server sends all URLs here (mod_rewrite in production, the PHP
+ * built-in server in development). The file prepares the request, lists all
+ * routes, and lets the router call the matching controller method.
+ */
+
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 use App\Controllers\AttachmentController;
@@ -31,6 +39,8 @@ $router->post('/replies/{id}/delete', [ReplyController::class, 'delete']);
 $router->post('/replies/{id}/edit', [ReplyController::class, 'update']);
 $router->post('/threads/{id}/remove', [ThreadController::class, 'remove']);
 $router->post('/replies/{id}/remove', [ReplyController::class, 'remove']);
+$router->post('/replies/{id}/like', [ReplyController::class, 'like']);
+$router->post('/replies/{id}/unlike', [ReplyController::class, 'unlike']);
 $router->post('/threads/{id}/report', [ReportController::class, 'thread']);
 $router->post('/replies/{id}/report', [ReportController::class, 'reply']);
 $router->post('/threads/{id}/lock', [ThreadController::class, 'lock']);
@@ -61,5 +71,6 @@ $router->post('/admin/boards/{id}/update', [AdminController::class, 'updateBoard
 $router->post('/admin/boards/{id}/lock', [AdminController::class, 'lockBoard']);
 $router->post('/admin/boards/{id}/unlock', [AdminController::class, 'unlockBoard']);
 
+// Only the path is used for matching; the query string (?page=2) stays in $_GET.
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 $router->dispatch($_SERVER['REQUEST_METHOD'], $path);

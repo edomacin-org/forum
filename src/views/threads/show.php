@@ -1,7 +1,16 @@
 <?php
+/**
+ * Thread page (ThreadController::show): opening post, images, replies with
+ * likes, and the forms for reply, edit, delete, report, and moderation.
+ *
+ * Deleted and removed content is shown as [deleted] or [removed]; only
+ * moderators and admins see the original text (FR-MOD-03). Inline editing
+ * uses Bootstrap collapse, and likes use public/js/app.js.
+ */
 /** @var array $thread */
 /** @var array $replies */
 /** @var array $attachments */
+/** @var array $reply_attachments reply id => list of attachments */
 /** @var int $page */
 /** @var int $pages */
 /** @var ?array $errors */
@@ -9,6 +18,7 @@
 /** @var ?array $currentUser */
 $errors ??= [];
 $attachments ??= [];
+$reply_attachments ??= [];
 $isLocked = $thread['is_locked'] || $thread['board_is_locked'];
 // deleted_at is set both when the author deletes and when a moderator removes; removed_by tells them apart.
 $threadDeleted = $thread['deleted_at'] !== null;
@@ -34,6 +44,7 @@ $reportAlert = $reportAlerts[$_GET['report'] ?? ''] ?? null;
 $lockAction = $thread['is_locked'] ? 'unlock' : 'lock';
 $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
 ?>
+<?php /* Back link to the board this thread belongs to. */ ?>
 <p class="mb-2">
     <a href="/b/<?= e(rawurlencode($thread['board_slug'])) ?>" class="text-decoration-none">
         <i class="bi bi-arrow-left"></i>
@@ -41,6 +52,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     </a>
 </p>
 
+<?php /* Result of a report (sent, duplicate, or invalid), from ?report=... in the URL. */ ?>
 <?php if ($reportAlert !== null): ?>
     <div class="alert <?= $reportAlert[0] ?> alert-dismissible fade show" role="alert">
         <?= e($reportAlert[1]) ?>
@@ -66,6 +78,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     <?php endif; ?>
 </h1>
 
+<?php /* Inline title edit form, hidden until the author clicks "Edit title". */ ?>
 <?php if ($canEditThread): ?>
     <form id="edit-thread-title-form" action="/threads/<?= e((string) $thread['id']) ?>/edit" method="POST"
           class="collapse edit-thread-title mb-2">
@@ -85,6 +98,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     </form>
 <?php endif; ?>
 
+<?php /* Thread meta line: author, date, views, "edited" time, and the actions the viewer may use. */ ?>
 <div class="text-muted small mb-3">
     <?php if ($threadDeleted): ?>
         <?= $threadLabel ?>
@@ -102,6 +116,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
         &middot;
         edited <?= e(format_date($thread['edited_at'])) ?>
     <?php endif; ?>
+    <?php /* Author actions: edit title, edit body, delete (with a confirm dialog). */ ?>
     <?php if ($canEditThread): ?>
         &middot;
         <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
@@ -122,6 +137,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
             <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">Delete</button>
         </form>
     <?php endif; ?>
+    <?php /* Moderator actions: remove, lock/unlock, pin/unpin. */ ?>
     <?php if ($isModerator && !$threadDeleted): ?>
         &middot;
         <form action="/threads/<?= e((string) $thread['id']) ?>/remove" method="POST" class="d-inline"
@@ -140,10 +156,12 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
             <button type="submit" class="btn btn-link btn-sm p-0 align-baseline"><?= ucfirst($pinAction) ?></button>
         </form>
     <?php endif; ?>
+    <?php /* Moderators see who removed the thread. */ ?>
     <?php if ($isModerator && $threadRemoved): ?>
         &middot;
         removed by <?= e($thread['removed_by_name'] ?? 'unknown') ?>
     <?php endif; ?>
+    <?php /* Report link for other users; it opens the report form below. */ ?>
     <?php if ($canReportThread): ?>
         &middot;
         <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-muted"
@@ -154,6 +172,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     <?php endif; ?>
 </div>
 
+<?php /* Report form for the thread: choose a reason and send (UC-10). */ ?>
 <?php if ($canReportThread): ?>
     <form id="report-thread-form" action="/threads/<?= e((string) $thread['id']) ?>/report" method="POST"
           class="collapse mb-3">
@@ -172,6 +191,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     </form>
 <?php endif; ?>
 
+<?php /* Opening post. Deleted or removed text is visible only to moderators (FR-MOD-03). */ ?>
 <div id="thread-body" class="collapse show edit-thread-body">
     <?php if ($threadDeleted): ?>
         <p class="text-muted"><?= $threadLabel ?></p>
@@ -183,6 +203,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     <?php endif; ?>
 </div>
 
+<?php /* Inline body edit form, hidden until the author clicks "Edit body". */ ?>
 <?php if ($canEditThread): ?>
     <form id="edit-thread-body-form" action="/threads/<?= e((string) $thread['id']) ?>/edit" method="POST"
           class="collapse edit-thread-body mb-3">
@@ -202,6 +223,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     </form>
 <?php endif; ?>
 
+<?php /* Images of the opening post. Click opens the full image in a new tab. */ ?>
 <?php if ($attachments !== [] && (!$threadDeleted || $isModerator)): ?>
     <div class="d-flex flex-wrap gap-2 my-3">
         <?php foreach ($attachments as $attachment): ?>
@@ -220,6 +242,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
 
 <hr>
 
+<?php /* Replies heading with the Reply button that opens the reply form. */ ?>
 <div class="d-flex align-items-center gap-2 mb-3">
     <h2 class="h5 mb-0">Replies</h2>
 
@@ -232,6 +255,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     <?php endif; ?>
 </div>
 
+<?php /* Reply area: a notice when replying is not possible, a login link for guests, or the reply form. */ ?>
 <?php if ($threadDeleted): ?>
     <p class="text-muted">This thread was <?= $threadRemoved ? 'removed by a moderator' : 'deleted' ?>.</p>
 <?php elseif ($isLocked): ?>
@@ -242,10 +266,11 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     <p><a href="/login">Log in</a> to reply.</p>
 <?php else: ?>
     <form id="reply-form" action="/threads/<?= e((string) $thread['id']) ?>/replies" method="POST"
-          class="collapse mb-3 <?= $errors !== [] ? 'show' : '' ?>">
+          enctype="multipart/form-data" class="collapse mb-3 <?= $errors !== [] ? 'show' : '' ?>">
         <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
 
         <div class="mb-3">
+            <?php /* Reply text: 1 to 10000 characters. */ ?>
             <label for="body" class="form-label">Your reply</label>
             <textarea id="body" name="body" rows="5"
                       class="form-control <?= isset($errors['body']) ? 'is-invalid' : '' ?>"
@@ -255,10 +280,23 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
             <?php endif; ?>
         </div>
 
+        <div class="mb-3">
+            <?php /* Optional images for the reply: up to 3. */ ?>
+            <label for="reply-images" class="form-label">Images (optional)</label>
+            <input type="file" id="reply-images" name="images[]"
+                   class="form-control <?= isset($errors['images']) ? 'is-invalid' : '' ?>"
+                   accept="image/jpeg,image/png,image/webp" multiple>
+            <div class="form-text">Up to 3 images, 5 MB each. JPEG, PNG, or WebP.</div>
+            <?php if (isset($errors['images'])): ?>
+                <div class="invalid-feedback"><?= e($errors['images']) ?></div>
+            <?php endif; ?>
+        </div>
+
         <button type="submit" class="btn c-btn-primary">Post reply</button>
     </form>
 <?php endif; ?>
 
+<?php /* Reply list, oldest first, 20 per page. Deleted and removed replies keep their place. */ ?>
 <?php if ($replies === []): ?>
     <p class="text-muted">No replies yet.</p>
 <?php else: ?>
@@ -275,9 +313,19 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
         $canReportReply = $currentUser !== null
             && $currentUser['id'] !== $reply['user_id']
             && !$replyDeleted;
+        // Guests and authors see only the count; everyone else gets a button (FR-LIKE-01, FR-LIKE-05).
+        $canLikeReply = $currentUser !== null
+            && $currentUser['id'] !== $reply['user_id']
+            && !$replyDeleted
+            && !$threadDeleted;
+        $likedReply = (bool) $reply['liked_by_viewer'];
+        $likeCount = (string) $reply['like_count'];
+        $images = $reply_attachments[$reply['id']] ?? [];
         ?>
+        <?php /* One reply card. The id is the anchor used after posting or editing. */ ?>
         <div id="reply-<?= e($replyId) ?>" class="card mb-2">
             <div class="card-body">
+                <?php /* Reply meta line: author, date, "edited" time, and the actions the viewer may use. */ ?>
                 <div class="text-muted small mb-1">
                     <?php if ($replyDeleted): ?>
                         <?= $replyLabel ?>
@@ -293,6 +341,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
                         &middot;
                         edited <?= e(format_date($reply['edited_at'])) ?>
                     <?php endif; ?>
+                    <?php /* Author actions: edit and delete. */ ?>
                     <?php if ($canEditReply): ?>
                         &middot;
                         <button type="button" class="btn btn-link btn-sm p-0 align-baseline"
@@ -310,6 +359,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
                             </button>
                         </form>
                     <?php endif; ?>
+                    <?php /* Moderator action: remove the reply. */ ?>
                     <?php if ($isModerator && !$replyDeleted): ?>
                         &middot;
                         <form action="/replies/<?= e($replyId) ?>/remove" method="POST" class="d-inline"
@@ -324,6 +374,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
                         &middot;
                         removed by <?= e($reply['removed_by_name'] ?? 'unknown') ?>
                     <?php endif; ?>
+                    <?php /* Report link for other users. */ ?>
                     <?php if ($canReportReply): ?>
                         &middot;
                         <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-muted"
@@ -345,6 +396,46 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
                     <?php endif; ?>
                 </div>
 
+                <?php /* Images of this reply. */ ?>
+                <?php if ($images !== [] && (!$replyDeleted || $isModerator)): ?>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <?php foreach ($images as $attachment): ?>
+                            <?php $attachmentUrl = '/attachments/' . $attachment['id']; ?>
+                            <a href="<?= e($attachmentUrl) ?>" target="_blank" rel="noopener">
+                                <img src="<?= e($attachmentUrl) ?>"
+                                     class="attachment-thumb"
+                                     alt="Reply image"
+                                     width="<?= e((string) $attachment['width']) ?>"
+                                     height="<?= e((string) $attachment['height']) ?>"
+                                     loading="lazy">
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php /* The like button is updated by public/js/app.js without a page reload (UC-09). */ ?>
+                <?php if (!$replyDeleted): ?>
+                    <div class="mt-2">
+                        <?php if ($canLikeReply): ?>
+                            <button type="button"
+                                    class="btn btn-sm js-like <?= $likedReply ? 'btn-success' : 'btn-outline-secondary' ?>"
+                                    data-reply-id="<?= e($replyId) ?>"
+                                    data-liked="<?= $likedReply ? '1' : '0' ?>"
+                                    aria-pressed="<?= $likedReply ? 'true' : 'false' ?>"
+                                    aria-label="Like this reply">
+                                <i class="bi <?= $likedReply ? 'bi-hand-thumbs-up-fill' : 'bi-hand-thumbs-up' ?>"></i>
+                                <span class="js-like-count"><?= e($likeCount) ?></span>
+                            </button>
+                        <?php else: ?>
+                            <span class="text-muted small" title="Likes">
+                                <i class="bi bi-hand-thumbs-up"></i>
+                                <?= e($likeCount) ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php /* Inline reply edit form, shown in place of the body. */ ?>
                 <?php if ($canEditReply): ?>
                     <form id="edit-reply-<?= e($replyId) ?>" action="/replies/<?= e($replyId) ?>/edit" method="POST"
                           class="collapse edit-reply-<?= e($replyId) ?>">
@@ -364,6 +455,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
                     </form>
                 <?php endif; ?>
 
+                <?php /* Report form for this reply. */ ?>
                 <?php if ($canReportReply): ?>
                     <form id="report-reply-<?= e($replyId) ?>" action="/replies/<?= e($replyId) ?>/report"
                           method="POST" class="collapse mt-2">
@@ -387,6 +479,7 @@ $pinAction = $thread['is_pinned'] ? 'unpin' : 'pin';
     <?php endforeach; ?>
 <?php endif; ?>
 
+<?php /* Reply pagination, shown only when there is more than one page. */ ?>
 <?php if ($pages > 1): ?>
     <nav>
         <ul class="pagination justify-content-center">

@@ -6,10 +6,21 @@ namespace App\Models;
 
 use App\Core\BaseModel;
 
+/**
+ * Data access for reports and the moderation queue (SRS module RPT).
+ *
+ * A report points to exactly one thread or one reply. Its status moves from
+ * open to in_review, and ends as resolved or dismissed.
+ */
 final class ReportModel extends BaseModel
 {
     public const REASONS = ['spam', 'harassment', 'misinformation', 'offensive', 'other'];
 
+    /**
+     * Stores a new open report and returns its id (UC-10).
+     *
+     * @param string $type 'thread' or 'reply'
+     */
     public function create(int $reporterId, string $type, int $targetId, string $reason): int
     {
         $column = match ($type) {
@@ -31,6 +42,12 @@ final class ReportModel extends BaseModel
         return (int) $row['id'];
     }
 
+    /**
+     * Tells whether the user already has an open or in-review report for
+     * this content, so the same content is not reported twice (FR-RPT-02).
+     *
+     * @param string $type 'thread' or 'reply'
+     */
     public function hasOpenReport(int $reporterId, string $type, int $targetId): bool
     {
         $column = match ($type) {
@@ -54,6 +71,14 @@ final class ReportModel extends BaseModel
         return $row !== null;
     }
 
+    /**
+     * Returns the moderation queue: open and in-review reports, oldest first (FR-RPT-05).
+     *
+     * Each row also has the reporter, the reported text, its author, the thread
+     * title, and the moderator who took the report in review.
+     *
+     * @return array<int, array<string, mixed>>
+     */
     public function listQueue(): array
     {
         return $this->fetchAll(
@@ -83,6 +108,11 @@ final class ReportModel extends BaseModel
         );
     }
 
+    /**
+     * Finds a report by id, or returns null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function findById(int $id): ?array
     {
         return $this->fetchOne(
@@ -93,6 +123,11 @@ final class ReportModel extends BaseModel
         );
     }
 
+    /**
+     * Moves an open report to in_review and records who took it.
+     *
+     * @return bool false when the report was no longer open
+     */
     public function markInReview(int $id, int $moderatorId): bool
     {
         $count = $this->execute(
@@ -110,6 +145,15 @@ final class ReportModel extends BaseModel
         return $count === 1;
     }
 
+    /**
+     * Closes a report as resolved or dismissed, with the moderator and time (FR-RPT-06, FR-RPT-07).
+     *
+     * The WHERE on status makes the update safe when two moderators act at once:
+     * only the first one changes the row.
+     *
+     * @param string $status 'resolved' or 'dismissed'
+     * @return bool false when the report was already closed
+     */
     public function close(int $id, string $status, int $moderatorId): bool
     {
         if (!in_array($status, ['resolved', 'dismissed'], true)) {
@@ -133,6 +177,13 @@ final class ReportModel extends BaseModel
         return $count === 1;
     }
 
+    /**
+     * Resolves all other open reports for the same content, because the
+     * content was removed and these reports are answered too.
+     *
+     * @param string $type 'thread' or 'reply'
+     * @return int number of reports that were resolved
+     */
     public function resolveAllFor(string $type, int $targetId, int $moderatorId): int
     {
         $column = match ($type) {

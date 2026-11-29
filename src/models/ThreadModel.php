@@ -6,9 +6,22 @@ namespace App\Models;
 
 use App\Core\BaseModel;
 
+/**
+ * Data access for threads (SRS modules THR and VIEW).
+ *
+ * A thread holds its opening post (title and body) itself; replies are in
+ * their own table. Deleting and removing are soft, like for replies.
+ */
 final class ThreadModel extends BaseModel
 {
-    /** @return array<string, mixed>|null */
+    /**
+     * Finds a thread with its author, board, and the moderator who removed it.
+     *
+     * Deleted and removed threads are returned too; the controller and view
+     * decide what to show (FR-MOD-03).
+     *
+     * @return array<string, mixed>|null
+     */
     public function findById(int $id): ?array
     {
         return $this->fetchOne(
@@ -29,7 +42,12 @@ final class ThreadModel extends BaseModel
         );
     }
 
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * Returns one page of visible threads of a board.
+     * Pinned threads come first, then the most recently active (FR-THR-04).
+     *
+     * @return array<int, array<string, mixed>>
+     */
     public function listForBoard(int $boardId, int $limit, int $offset): array
     {
         return $this->fetchAll(
@@ -46,6 +64,7 @@ final class ThreadModel extends BaseModel
         );
     }
 
+    /** Counts visible threads of a board, for pagination (FR-THR-05). */
     public function countForBoard(int $boardId): int
     {
         $row = $this->fetchOne(
@@ -100,6 +119,7 @@ final class ThreadModel extends BaseModel
         });
     }
 
+    /** Saves a new title and body and marks the thread as edited (FR-THR-07). */
     public function update(int $id, string $title, string $body): void
     {
         $this->execute(
@@ -116,6 +136,7 @@ final class ThreadModel extends BaseModel
         );
     }
 
+    /** Author deletion: the thread is shown as [deleted] (FR-MOD-01). */
     public function softDelete(int $id): void
     {
         $this->execute(
@@ -126,6 +147,7 @@ final class ThreadModel extends BaseModel
         );
     }
 
+    /** Moderator removal: the thread is shown as [removed] (FR-MOD-02). */
     public function remove(int $id, int $moderatorId): void
     {
         $this->execute(
@@ -137,6 +159,15 @@ final class ThreadModel extends BaseModel
         );
     }
 
+    /**
+     * Locks/unlocks or pins/unpins a thread (FR-THR-09, FR-THR-10).
+     *
+     * match() maps the flag to a fixed column name, so no user input reaches the
+     * SQL. The boolean is sent as 'true'/'false', because PDO sends false as an
+     * empty string, which PostgreSQL rejects.
+     *
+     * @param string $flag 'locked' or 'pinned'
+     */
     public function setFlag(int $id, string $flag, bool $value): void
     {
         $column = match ($flag) {
@@ -152,6 +183,17 @@ final class ThreadModel extends BaseModel
         );
     }
 
+    /**
+     * Counts a view at most once per viewer per day (FR-VIEW-01 to FR-VIEW-04).
+     *
+     * The INSERT is skipped by ON CONFLICT when the viewer has a row for today
+     * already (unique per thread, viewer, and day). view_count is increased only
+     * when the INSERT really added a row, all in one statement.
+     *
+     * @param int|null    $userId logged-in user, or null for a guest
+     * @param string|null $ipHash salted hash of the guest IP, never the raw IP
+     * @return bool true when a new view was counted
+     */
     public function recordView(int $threadId, ?int $userId, ?string $ipHash): bool
     {
         return $this->execute(

@@ -9,6 +9,13 @@ use App\Models\BoardModel;
 use App\Models\StatisticsModel;
 use App\Models\UserModel;
 
+/**
+ * Admin area: users, boards, and statistics (UC-15, UC-16, UC-17).
+ *
+ * All actions are for admins only. After a change, the admin is sent back to
+ * /admin with ?status=... for the message, and upage/bpage keep the current
+ * page of the user and board lists.
+ */
 final class AdminController extends Controller
 {
     private const USERS_PER_PAGE = 10;
@@ -32,6 +39,7 @@ final class AdminController extends Controller
         'not-found'      => ['alert-danger', 'The requested item was not found.'],
     ];
 
+    /** Admin page with the user list and the board list, each paginated. */
     public function index(): void
     {
         $this->requireRole('admin');
@@ -39,6 +47,7 @@ final class AdminController extends Controller
         $this->renderAdmin($this->pageParam('upage'), $this->pageParam('bpage'));
     }
 
+    /** Statistics page with totals, recent activity, and top boards, threads, and users. */
     public function statistics(): void
     {
         $this->requireRole('admin');
@@ -56,6 +65,12 @@ final class AdminController extends Controller
         ]);
     }
 
+    /**
+     * Changes a user's role (UC-16).
+     *
+     * An admin cannot remove their own admin role (FR-USR-04), and the last
+     * admin cannot be demoted (FR-USR-06).
+     */
     public function updateRole(string $id): void
     {
         $admin = $this->requireRole('admin');
@@ -92,6 +107,10 @@ final class AdminController extends Controller
         $this->redirect('/admin?status=role-updated&upage=' . $userPage . '&bpage=' . $boardPage . '#users');
     }
 
+    /**
+     * Blocks a user (UC-15). An admin cannot block their own account (FR-USR-04).
+     * The user is logged out on their next request (see src/bootstrap.php).
+     */
     public function block(string $id): void
     {
         $admin = $this->requireRole('admin');
@@ -118,6 +137,7 @@ final class AdminController extends Controller
         $this->redirect('/admin?status=user-blocked&upage=' . $userPage . '&bpage=' . $boardPage . '#users');
     }
 
+    /** Unblocks a user (UC-15). */
     public function unblock(string $id): void
     {
         $this->requireRole('admin');
@@ -140,6 +160,7 @@ final class AdminController extends Controller
         $this->redirect('/admin?status=user-unblocked&upage=' . $userPage . '&bpage=' . $boardPage . '#users');
     }
 
+    /** Creates a board (UC-17). On errors the form is shown again with the entered values. */
     public function createBoard(): void
     {
         $this->requireRole('admin');
@@ -164,6 +185,7 @@ final class AdminController extends Controller
         $this->redirect('/admin?status=board-created&upage=' . $userPage . '&bpage=' . $boardPage . '#boards');
     }
 
+    /** Saves changes to a board. On errors the board's edit form is shown open again. */
     public function updateBoard(string $id): void
     {
         $this->requireRole('admin');
@@ -207,16 +229,19 @@ final class AdminController extends Controller
         $this->redirect('/admin?status=board-updated&upage=' . $userPage . '&bpage=' . $boardPage . '#boards');
     }
 
+    /** Locks a board: no new threads or replies, but it stays readable (FR-BRD-04). */
     public function lockBoard(string $id): void
     {
         $this->setBoardLocked($id, true);
     }
 
+    /** Unlocks a board. */
     public function unlockBoard(string $id): void
     {
         $this->setBoardLocked($id, false);
     }
 
+    /** Shared logic for lockBoard() and unlockBoard(). */
     private function setBoardLocked(string $id, bool $locked): void
     {
         $this->requireRole('admin');
@@ -241,7 +266,11 @@ final class AdminController extends Controller
         $this->redirect('/admin?status=' . $status . '&upage=' . $userPage . '&bpage=' . $boardPage . '#boards');
     }
 
-    /** @return array{name: string, slug: string, description: string, position: int} */
+    /**
+     * Reads and trims the board form fields. The slug is lowercased.
+     *
+     * @return array{name: string, slug: string, description: string, position: int}
+     */
     private function boardInput(): array
     {
         return [
@@ -253,6 +282,10 @@ final class AdminController extends Controller
     }
 
     /**
+     * Validates board input and returns field => error message, empty when valid.
+     *
+     * The slug must be URL-safe and unique; $ignoreId skips the board being edited.
+     *
      * @param array{name: string, slug: string, description: string, position: int} $input
      * @return array<string, string>
      */
@@ -288,8 +321,11 @@ final class AdminController extends Controller
     }
 
     /**
-     * @param array<string, array<string, string>> $errors
-     * @param array<string, array<string, mixed>>  $old
+     * Renders the admin page. Used by index() and by board actions with errors.
+     *
+     * @param array<string, array<string, string>> $errors      form key => field errors
+     * @param array<string, array<string, mixed>>  $old         form key => entered values
+     * @param int|null                            $openBoardId board whose edit form stays open
      */
     private function renderAdmin(
         int $userPage,
@@ -329,11 +365,13 @@ final class AdminController extends Controller
         ], $status);
     }
 
+    /** Reads a page number from the query string or the form, at least 1. */
     private function pageParam(string $name): int
     {
         return max(1, (int) ($_GET[$name] ?? $_POST[$name] ?? 1));
     }
 
+    /** Validates the CSRF token. Renders 403 and returns false when it is wrong. */
     private function checkCsrf(): bool
     {
         if (csrf_validate($_POST['csrf_token'] ?? null)) {

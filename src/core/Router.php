@@ -4,18 +4,33 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+/**
+ * Minimal URL router.
+ *
+ * Routes are registered in public/index.php as method + path pattern +
+ * [Controller, method]. dispatch() calls the first route that matches,
+ * and passes the {placeholders} from the URL as arguments.
+ */
 final class Router
 {
     /** @var array<int, array{string, string, array{0: string, 1: string}}> */
     private array $routes = [];
 
-    /** @param array{0: string, 1: string} $handler [ControllerClass, method] */
+    /**
+     * Registers a GET route.
+     *
+     * @param array{0: string, 1: string} $handler [ControllerClass, method]
+     */
     public function get(string $path, array $handler): void
     {
         $this->add('GET', $path, $handler);
     }
 
-    /** @param array{0: string, 1: string} $handler */
+    /**
+     * Registers a POST route.
+     *
+     * @param array{0: string, 1: string} $handler [ControllerClass, method]
+     */
     public function post(string $path, array $handler): void
     {
         $this->add('POST', $path, $handler);
@@ -71,6 +86,13 @@ final class Router
         $this->routes[] = [$method, $regex, $handler];
     }
 
+    /**
+     * Finds the route for the request and runs its controller method.
+     * When no route matches, the 404 page is shown.
+     *
+     * @param string $method HTTP method of the request
+     * @param string $path   URL path without the query string
+     */
     public function dispatch(string $method, string $path): void
     {
         foreach ($this->routes as [$routeMethod, $regex, [$class, $action]]) {

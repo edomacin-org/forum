@@ -14,7 +14,11 @@ use App\Core\BaseModel;
  */
 final class StatisticsModel extends BaseModel
 {
-    /** @return array{users: int, blocked_users: int, threads: int, replies: int, likes: int, boards: int} */
+    /**
+     * Returns the headline numbers for the statistics page in one query.
+     *
+     * @return array{users: int, blocked_users: int, threads: int, replies: int, likes: int, boards: int}
+     */
     public function totals(): array
     {
         $row = $this->fetchOne(

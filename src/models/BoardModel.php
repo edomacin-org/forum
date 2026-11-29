@@ -6,9 +6,19 @@ namespace App\Models;
 
 use App\Core\BaseModel;
 
+/**
+ * Data access for boards (SRS module BRD).
+ *
+ * A board groups threads by topic. Its slug is used in the URL (/b/{slug}),
+ * and its position sets the order on the home page.
+ */
 final class BoardModel extends BaseModel
 {
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * Returns all boards in home page order: by position, then by id (FR-BRD-01).
+     *
+     * @return array<int, array<string, mixed>>
+     */
     public function allOrdered(): array
     {
         return $this->fetchAll(
@@ -18,7 +28,11 @@ final class BoardModel extends BaseModel
         );
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * Finds a board by its URL slug, or returns null.
+     *
+     * @return array<string, mixed>|null
+     */
     public function findBySlug(string $slug): ?array
     {
         return $this->fetchOne(
@@ -29,7 +43,11 @@ final class BoardModel extends BaseModel
         );
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * Finds a board by id, or returns null. Used by the admin pages.
+     *
+     * @return array<string, mixed>|null
+     */
     public function findById(int $id): ?array
     {
         return $this->fetchOne(
@@ -40,7 +58,11 @@ final class BoardModel extends BaseModel
         );
     }
 
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * Returns one page of boards for the admin board list.
+     *
+     * @return array<int, array<string, mixed>>
+     */
     public function paginate(int $limit, int $offset): array
     {
         return $this->fetchAll(
@@ -52,6 +74,7 @@ final class BoardModel extends BaseModel
         );
     }
 
+    /** Counts all boards, for admin pagination. */
     public function countAll(): int
     {
         $row = $this->fetchOne('SELECT COUNT(*) AS total FROM boards');
@@ -59,6 +82,7 @@ final class BoardModel extends BaseModel
         return (int) $row['total'];
     }
 
+    /** Returns the position after the last board, used as the default for a new board. */
     public function nextPosition(): int
     {
         $row = $this->fetchOne('SELECT COALESCE(MAX(position), 0) + 1 AS next_position FROM boards');
@@ -87,6 +111,7 @@ final class BoardModel extends BaseModel
         return (int) $row['id'];
     }
 
+    /** Saves the name, slug, description, and position of a board. */
     public function update(int $id, string $name, string $slug, string $description, int $position): void
     {
         $this->execute(
@@ -106,6 +131,12 @@ final class BoardModel extends BaseModel
         );
     }
 
+    /**
+     * Locks or unlocks a board. A locked board accepts no new threads or replies (FR-BRD-04).
+     *
+     * The boolean is sent as 'true'/'false', because PDO sends false as an empty
+     * string, which PostgreSQL does not accept for a BOOLEAN column.
+     */
     public function setLocked(int $id, bool $locked): void
     {
         $this->execute(

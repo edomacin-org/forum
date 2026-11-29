@@ -32,35 +32,38 @@ forum/
 │   ├── css/app.css         Styles
 │   └── js/app.js           Frontend scripts (fetch calls, small UI helpers)
 ├── src/
-│   ├── bootstrap.php       Autoloader, helpers, and .env loading (required by all entry points)
+│   ├── bootstrap.php       Autoloader, .env, helpers, session, CSRF token, session user refresh
 │   ├── core/               Framework-like classes shared by the whole app
 │   │   ├── Env.php         Reads configuration from environment variables
 │   │   ├── Database.php    One shared PDO connection
 │   │   ├── BaseModel.php   fetchAll, fetchOne, execute, transaction helpers
 │   │   ├── Router.php      Maps URL patterns and HTTP methods to controller actions
 │   │   ├── Controller.php  render, redirect, json, requireRole
-│   │   └── helpers.php     e() for HTML escaping
+│   │   └── helpers.php     e() for HTML escaping, csrf_validate(), format_date()
 │   ├── controllers/        One class per feature area (BoardController, ThreadController, ...)
 │   ├── models/             Database access, one class per table or concept (BoardModel, ThreadModel, ...)
+│   ├── services/           ImageService: upload validation, re-encoding, storage
 │   └── views/              HTML templates
 │       ├── layout.php      Shared page frame
+│       ├── admin/          Admin and statistics pages
+│       ├── auth/           Login, registration, account
 │       ├── boards/         Board pages
+│       ├── moderation/     Moderation queue
+│       ├── replies/        Reply edit form
 │       ├── threads/        Thread pages
 │       └── errors/         404.php, 403.php
 ├── db/
-│   ├── migrations/         Schema changes, applied in order (0001_..., 0002_..., ...)
+│   ├── migrations/         Schema changes, applied in order (001_..., 002_..., ...)
 │   └── seeds/              Demo data for development only
 ├── bin/
 │   ├── migrate.php         Applies pending migrations
 │   └── seed.php            Creates demo users and runs db/seeds (development only)
-├── scripts/
-│   └── create_github_issues.sh   Creates labels, milestones, and issues from the SRS
 ├── docs/
 │   └── SRS.md              Software Requirements Specification
 ├── uploads/                User images (created at runtime, not in Git)
 ├── compose.yml             Development stack (PostgreSQL)
 ├── compose.prod.yml        Production stack (PostgreSQL, migrate, PHP with Apache)
-├── Dockerfile              Production image
+├── Containerfile           Production image
 ├── .env.example            Template for local configuration
 ├── .gitignore
 ├── .dockerignore
@@ -105,13 +108,13 @@ php bin/seed.php                  # creates demo users and demo data (developmen
 php -S localhost:8000 -t public   # starts the app
 ```
 
-Open http://localhost:8000. Demo accounts (password `demo1234`):
+Open http://localhost:8000. The seed (`db/seeds/001_seed.sql`) creates demo accounts for every role, all with the password `Password123!`:
 
 | Username | Role |
 |---|---|
-| `demo_user` | user |
-| `demo_moderator` | moderator |
-| `demo_admin` | admin |
+| `nodtill32` | user |
+| `mod_sarah_olsen` | moderator |
+| `admin_harvest` | admin |
 
 ### Configuration
 
@@ -121,7 +124,8 @@ All configuration comes from environment variables. Read them only through `Env:
 |---|---|---|
 | `APP_ENV` | app, seed | `development` or `production`. Seeding only runs in `development`. |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | app, migrate, seed | `localhost` in development, `postgres` in production (set by compose). |
-| `IP_HASH_SALT` | app | Salt for hashing guest IP addresses. Never commit the real value. |
+| `VIEW_SALT` | app | Salt for hashing guest IP addresses in view counting. Never commit the real value. |
+| `APP_PORT` | compose.prod.yml | Host port of the production app (default 80). |
 | `UPLOAD_PATH` | app | Folder for uploaded images. Outside `public/`. |
 
 ### Production-like run
@@ -317,6 +321,8 @@ These rules apply to all PHP, HTML, CSS, and JavaScript code. Code review checks
 ## 6. Implementing a Use Case, Step by Step
 
 This section shows how to implement one use case from the SRS across all layers. The example is **UC-09 Like reply** (US-15), which is a good example because it uses a new table, a model, a JSON endpoint, JavaScript, and a view.
+
+The code below is a simplified teaching example. The real implementation is in `ReplyController::like()` / `unlike()`, `ReplyModel::like()` / `unlike()` / `countLikes()`, `src/views/threads/show.php`, and `public/js/app.js`.
 
 Your use case may not use every layer. Skip the steps that do not apply.
 
@@ -707,7 +713,7 @@ Create a new migration. Do not edit an old one. Example: `0007_add_locked_to_boa
 
 Rules:
 
-- Name migrations `NNNN_short_description.sql`, with the next free number.
+- Name migrations `NNN_short_description.sql`, with the next free number.
 - Never change a migration that has been merged into `main`. Add a new one.
 - Migrations run inside a transaction. Do not write `BEGIN` or `COMMIT` in the file.
 - Do not use `CREATE INDEX CONCURRENTLY`, because it cannot run inside a transaction.

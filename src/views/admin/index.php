@@ -1,4 +1,9 @@
 <?php
+/**
+ * Admin page (AdminController::index): user list with role and block
+ * controls, and board list with create, edit, and lock forms. Both lists are
+ * paginated separately (upage, bpage).
+ */
 /** @var array $users */
 /** @var int $userPage */
 /** @var int $userPages */
@@ -25,8 +30,10 @@ $createPosition = (string) ($createOld['position'] ?? $nextPosition);
 $userPageLink = fn (int $page): string => '?upage=' . $page . '&bpage=' . $boardPage . '#users';
 $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $page . '#boards';
 ?>
+<?php /* Page heading. */ ?>
 <h1 class="mb-3">Admin</h1>
 
+<?php /* Result message of the last admin action (from ?status=...). */ ?>
 <?php if ($alert !== null): ?>
     <div class="alert <?= e($alert[0]) ?> alert-dismissible fade show" role="alert">
         <?= e($alert[1]) ?>
@@ -34,9 +41,11 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
     </div>
 <?php endif; ?>
 
+<?php /* Users section: every user with role, status, and admin actions (UC-15, UC-16). */ ?>
 <section id="users" class="mb-5">
     <h2 class="h4 mb-3">Users</h2>
 
+    <?php /* Empty state, or the paginated user table. */ ?>
     <?php if ($users === []): ?>
         <p class="text-muted">There are no users yet.</p>
     <?php else: ?>
@@ -57,6 +66,7 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
                     $isSelf = $currentUser !== null && (int) $currentUser['id'] === (int) $user['id'];
                     $isBanned = (bool) $user['is_banned'];
                     ?>
+                    <?php /* One user row: username (with a "You" badge for the current admin) and email. */ ?>
                     <tr>
                         <td>
                             <?= e($user['username']) ?>
@@ -66,6 +76,7 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
                         </td>
                         <td class="text-break"><?= e($user['email']) ?></td>
                         <td>
+                            <?php /* Role: a select with Save for other users; your own role is fixed, so you cannot remove your admin role. */ ?>
                             <?php if ($isSelf): ?>
                                 <span class="badge text-bg-primary">admin</span>
                             <?php else: ?>
@@ -90,12 +101,14 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
                             <?php endif; ?>
                         </td>
                         <td>
+                            <?php /* Status badge: Blocked or Active. */ ?>
                             <?php if ($isBanned): ?>
                                 <span class="badge text-bg-danger">Blocked</span>
                             <?php else: ?>
                                 <span class="badge text-bg-success">Active</span>
                             <?php endif; ?>
                         </td>
+                        <?php /* Block or Unblock button. Your own account cannot be blocked. */ ?>
                         <td class="text-end">
                             <?php if ($isSelf): ?>
                                 <span class="text-muted small">Current account</span>
@@ -124,6 +137,7 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
             </table>
         </div>
 
+        <?php /* User pagination. The board page (bpage) is kept in every link. */ ?>
         <?php if ($userPages > 1): ?>
             <nav>
                 <ul class="pagination justify-content-center">
@@ -138,9 +152,11 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
     <?php endif; ?>
 </section>
 
+<?php /* Boards section: create form and the board table (UC-17). */ ?>
 <section id="boards" class="mb-5">
     <h2 class="h4 mb-3">Boards</h2>
 
+    <?php /* New board form. On errors the entered values are kept. Position defaults to after the last board. */ ?>
     <div class="card mb-3">
         <div class="card-body">
             <h3 class="h6">New board</h3>
@@ -197,6 +213,7 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
         </div>
     </div>
 
+    <?php /* Empty state, or the paginated board table. */ ?>
     <?php if ($boards === []): ?>
         <p class="text-muted">There are no boards yet.</p>
     <?php else: ?>
@@ -226,6 +243,7 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
                     $lockAction = $board['is_locked'] ? 'unlock' : 'lock';
                     ?>
                     <tr>
+                        <?php /* Board data: position, name, slug, description, and Locked/Open status. */ ?>
                         <td><?= e((string) $board['position']) ?></td>
                         <td><?= e($board['name']) ?></td>
                         <td><code><?= e($board['slug']) ?></code></td>
@@ -237,6 +255,7 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
                                 <span class="badge text-bg-success">Open</span>
                             <?php endif; ?>
                         </td>
+                        <?php /* Actions: Edit opens the edit row below; Lock/Unlock toggles new posts on the board. */ ?>
                         <td class="text-end">
                             <button type="button" class="btn btn-outline-secondary btn-sm"
                                     data-bs-toggle="collapse" data-bs-target="#board-edit-<?= e($boardId) ?>"
@@ -257,6 +276,7 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
                             </form>
                         </td>
                     </tr>
+                    <?php /* Hidden edit row for this board. It stays open when the last save had errors. */ ?>
                     <tr class="collapse <?= $isOpen ? 'show' : '' ?>" id="board-edit-<?= e($boardId) ?>">
                         <td colspan="6">
                             <form action="/admin/boards/<?= e($boardId) ?>/update" method="POST"
@@ -320,6 +340,7 @@ $boardPageLink = fn (int $page): string => '?upage=' . $userPage . '&bpage=' . $
             </table>
         </div>
 
+        <?php /* Board pagination. The user page (upage) is kept in every link. */ ?>
         <?php if ($boardPages > 1): ?>
             <nav>
                 <ul class="pagination justify-content-center">

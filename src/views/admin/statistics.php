@@ -1,4 +1,8 @@
 <?php
+/**
+ * Admin statistics page (AdminController::statistics): total counts,
+ * activity of the last 14 days, and top boards, threads, and users.
+ */
 /** @var array{users: int, blocked_users: int, threads: int, replies: int, likes: int, boards: int} $totals */
 /** @var array<int, array{label: string, threads: int, replies: int}> $activity */
 /** @var array<int, array{name: string, threads: int, replies: int}> $topBoards */
@@ -6,6 +10,7 @@
 /** @var array<int, array<string, mixed>> $topLikedThreads */
 /** @var array<int, array<string, mixed>> $topUsers */
 
+// Summary cards at the top of the page: label, number, icon, and an optional note.
 $cards = [
     [
         'label' => 'Users',
@@ -39,17 +44,20 @@ $cards = [
     ],
 ];
 
+// Badge color for each role in the most active users table.
 $roleBadge = static fn (string $role): string => match ($role) {
     'admin'     => 'text-bg-primary',
     'moderator' => 'text-bg-info',
     default     => 'text-bg-secondary',
 };
 
+// Data for the charts. The JSON_HEX flags make the JSON safe to print inside a <script> tag.
 $chartData = json_encode(
     ['activity' => $activity, 'boards' => $topBoards],
     JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
 );
 ?>
+<?php /* Header: page title and a link back to the admin page. */ ?>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
     <div>
         <h1 class="mb-1">Statistics</h1>
@@ -62,6 +70,7 @@ $chartData = json_encode(
     </a>
 </div>
 
+<?php /* Summary cards: one card per total from $cards above. */ ?>
 <div class="row g-3 mb-4">
     <?php foreach ($cards as $card): ?>
         <div class="col-6 col-lg">
@@ -85,6 +94,7 @@ $chartData = json_encode(
     <?php endforeach; ?>
 </div>
 
+<?php /* Charts: activity per day (line) and busiest boards (bar). They are drawn by Chart.js below. */ ?>
 <div class="row g-3 mb-4">
     <div class="col-12 col-xl-7">
         <div class="card border-0 shadow-sm h-100">
@@ -116,6 +126,7 @@ $chartData = json_encode(
 </div>
 
 <div class="row g-3">
+    <?php /* Top 5 threads by number of replies. */ ?>
     <div class="col-12 col-xl-4">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white border-0 pt-3 fw-semibold">
@@ -161,6 +172,7 @@ $chartData = json_encode(
         </div>
     </div>
 
+    <?php /* Top 5 threads by likes on their replies. */ ?>
     <div class="col-12 col-xl-4">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white border-0 pt-3 fw-semibold">
@@ -206,6 +218,7 @@ $chartData = json_encode(
         </div>
     </div>
 
+    <?php /* Top 5 users by threads and replies written, with a role badge. */ ?>
     <div class="col-12 col-xl-4">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white border-0 pt-3 fw-semibold">
@@ -251,9 +264,11 @@ $chartData = json_encode(
     </div>
 </div>
 
+<?php /* Chart.js from a CDN, and the code that draws both charts from the PHP data. */ ?>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
 (() => {
+    // The page still works without charts if the CDN cannot be reached.
     if (typeof Chart === 'undefined') {
         return;
     }
@@ -262,6 +277,7 @@ $chartData = json_encode(
     const navy = '#183059';
     const blue = '#8fb3d3';
 
+    // Line chart: new threads and replies per day.
     new Chart(document.getElementById('activityChart'), {
         type: 'line',
         data: {
@@ -303,6 +319,7 @@ $chartData = json_encode(
         },
     });
 
+    // Horizontal stacked bar chart: threads and replies per board.
     new Chart(document.getElementById('boardsChart'), {
         type: 'bar',
         data: {

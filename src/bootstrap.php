@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+/*
+ * Prepares every request before routing. Included by public/index.php.
+ *
+ * Steps: register the class autoloader, load .env, load the helpers, start
+ * the session with safe cookie settings, create the CSRF token, and refresh
+ * the logged-in user from the database.
+ */
+
+// Maps a class name to a file: App\Models\ReplyModel -> src/models/ReplyModel.php.
 spl_autoload_register(function (string $class): void {
     $prefix = 'App\\';
     if (!str_starts_with($class, $prefix)) {
@@ -21,7 +30,8 @@ App\Core\Env::load(dirname(__DIR__) . '/.env');
 
 require __DIR__ . '/core/helpers.php';
 
-// Start session
+// Session cookie cannot be read by JavaScript, is not sent on cross-site
+// requests, and is sent only over HTTPS in production (NFR-SEC-04).
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
@@ -32,7 +42,8 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-// Generate CSRF token
+// One random CSRF token per session. Forms send it in a hidden field, and
+// fetch requests send it in the X-CSRF-Token header.
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
