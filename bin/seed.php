@@ -48,6 +48,7 @@ function loadEnvFile(string $path): void
     }
 }
 
+/** Prints an error to STDERR and stops the script with exit code 1. */
 function fail(string $message): never
 {
     fwrite(STDERR, $message . PHP_EOL);

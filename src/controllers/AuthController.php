@@ -7,8 +7,15 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Models\UserModel;
 
+/**
+ * Registration, login, logout, and the account page (UC-03, UC-04).
+ *
+ * The session stores only the user's id, username, and role. src/bootstrap.php
+ * refreshes them from the database on every request.
+ */
 final class AuthController extends Controller
 {
+    /** Shows the logged-in user's account details. Guests are sent to /login. */
     public function showAccount(): void
     {
         $user = $this->currentUser();
@@ -24,6 +31,7 @@ final class AuthController extends Controller
         ]);
     }
 
+    /** Shows the login form. A logged-in user is sent to the home page. */
     public function showLogin(): void
     {
         if ($this->currentUser() != null) {
@@ -33,6 +41,7 @@ final class AuthController extends Controller
         $this->render('auth/login', ['title' => 'Login', 'errorMsg' => null]);
     }
 
+    /** Shows the registration form. A logged-in user is sent to the home page. */
     public function showRegister(): void
     {
         if ($this->currentUser() != null) {
@@ -42,6 +51,12 @@ final class AuthController extends Controller
         $this->render('auth/register', ['title' => 'Register', 'usernameErrorMsg' => null, 'emailErrorMsg' => null, 'passwordErrorMsg' => null]);
     }
 
+    /**
+     * Logs a user in with username and password (UC-04).
+     *
+     * A wrong username and a wrong password give the same message, so the form
+     * does not reveal which usernames exist. Blocked users cannot log in.
+     */
     public function login(): void
     {
         if ($this->currentUser() != null) {
@@ -70,6 +85,13 @@ final class AuthController extends Controller
         $this->redirect('/');
     }
 
+    /**
+     * Registers a new user with the role 'user' and logs them in (UC-03).
+     *
+     * Checks: unique username and email, username format (3 to 20 letters,
+     * digits, underscores), valid email, and a password of at least 8 characters.
+     * The password is stored only as a hash (FR-AUTH-03).
+     */
     public function register(): void
     {
         if ($this->currentUser() != null) {
@@ -114,12 +136,14 @@ final class AuthController extends Controller
         $this->redirect('/');
     }
 
+    /** Logs the user out and sends them to the home page. */
     public function logout(): void
     {
         $_SESSION['user'] = null;
         $this->redirect('/');
     }
 
+    /** Renders the registration form with an error next to the field that failed. */
     private function showRegisterWithErrors(?string $usrError, ?string $emailErr, ?string $passErr): void
     {
         $this->render(

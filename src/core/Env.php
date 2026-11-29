@@ -4,10 +4,20 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+/**
+ * Reads configuration from environment variables (NFR-MAIN-02).
+ *
+ * In development the values come from the .env file in the project root.
+ * In production they are set by Docker Compose, and the file is not needed.
+ */
 final class Env
 {
     /**
-     * Reads a .env file. Variables that are already set are not overwritten.
+     * Loads KEY=value lines from a .env file into the environment.
+     *
+     * Empty lines and lines starting with # are skipped, and quotes around a
+     * value are removed. Variables that are already set are not overwritten,
+     * so real environment variables always win over the file.
      */
     public static function load(string $path): void
     {
@@ -31,6 +41,9 @@ final class Env
         }
     }
 
+    /**
+     * Returns an environment variable, or $default when it is not set.
+     */
     public static function get(string $key, ?string $default = null): ?string
     {
         $value = getenv($key);

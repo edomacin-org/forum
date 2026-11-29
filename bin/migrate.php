@@ -17,6 +17,10 @@ declare(strict_types=1);
 $migrationsDir = dirname(__DIR__) . '/db/migrations';
 $statusOnly = in_array('--status', $argv, true);
 
+/**
+ * Minimal .env reader. Does not override variables that are already set.
+ * The app's Env class is not used, so the script works without the autoloader.
+ */
 function loadEnvFile(string $path): void
 {
     if (!is_file($path)) {

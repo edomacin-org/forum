@@ -6,16 +6,25 @@ namespace App\Core;
 
 use PDO;
 
+/**
+ * Holds the one PDO connection to PostgreSQL that a request uses.
+ *
+ * The constructor is private, so the class is used only through connection().
+ */
 final class Database
 {
     private static ?PDO $connection = null;
 
+    /** Private: the class is never instantiated, only connection() is used. */
     private function __construct()
     {
     }
 
     /**
      * Returns the shared PDO connection. It is created on the first call.
+     *
+     * Settings: errors throw exceptions, rows come back as associative arrays,
+     * and prepares are real server-side prepares, not emulated ones.
      */
     public static function connection(): PDO
     {

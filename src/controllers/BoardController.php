@@ -8,8 +8,10 @@ use App\Core\Controller;
 use App\Models\BoardModel;
 use App\Models\ThreadModel;
 
+/** Public board pages: the home page with all boards and one board with its threads. */
 final class BoardController extends Controller
 {
+    /** Home page: lists all boards in their set order (UC-01). */
     public function index(): void
     {
         $boards = (new BoardModel())->allOrdered();
@@ -20,6 +22,10 @@ final class BoardController extends Controller
         ]);
     }
 
+    /**
+     * Board page: lists the board's threads, 20 per page, pinned first (FR-THR-04, FR-THR-05).
+     * A page number past the end shows the last page.
+     */
     public function show(string $slug): void
     {
         $board = (new BoardModel())->findBySlug($slug);

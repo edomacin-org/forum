@@ -140,6 +140,11 @@ final class ImageService
     }
 
     /**
+     * Re-encodes one upload with GD and saves it as WebP under a random name.
+     *
+     * Decoding and encoding again keeps only the pixels, so EXIF data (also GPS)
+     * and anything hidden in the file are dropped (FR-ATT-04, FR-ATT-05).
+     *
      * @param array{tmp_name: string, error: int, size: int} $file
      * @return array{file_path: string, mime: string, width: int, height: int}
      */
