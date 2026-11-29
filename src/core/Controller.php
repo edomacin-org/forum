@@ -78,7 +78,7 @@ abstract class Controller
 
     /**
      * Access control in one place (SRS NFR-SEC-05).
-     * Guests are sent to /login, users without the right role get 403.
+     * Guests are sent to /login (and back afterwards), users without the right role get 403.
      * With no roles given, any logged-in user is allowed.
      *
      * @param string ...$roles allowed roles, e.g. 'moderator', 'admin'
@@ -89,7 +89,8 @@ abstract class Controller
         $user = $this->currentUser();
 
         if ($user === null) {
-            $this->redirect('/login');
+            // The login page sends the guest back here afterwards (UC-04).
+            $this->redirect(login_url());
         }
 
         if ($roles !== [] && !in_array($user['role'], $roles, true)) {

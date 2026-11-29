@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\BaseModel;
+use PDOException;
 
 /**
  * Data access for user accounts (SRS modules AUTH and USR).
@@ -14,29 +15,64 @@ use App\Core\BaseModel;
  */
 final class UserModel extends BaseModel
 {
-    /** Creates a user with the role 'user' and returns the new id, or null on failure. */
+    /**
+     * Creates a user with the role 'user' and returns the new id.
+     *
+     * Returns null when the username or email is already taken. The form
+     * checks this first, but two registrations at the same moment can both
+     * pass that check, so the UNIQUE constraint in the database (SQLSTATE
+     * 23505) is the final guard and is turned into a normal result here.
+     */
     public function create(string $username, string $email, string $password_hash): ?int
     {
-        $row = $this->fetchOne('INSERT INTO users(username, email, password_hash, role) VALUES (:username, :email, :password_hash, :role) RETURNING id', [
-            'username' => $username,
-            'email' => $email,
-            'password_hash' => $password_hash,
-            'role' => 'user',
-        ]);
-        if ($row == null) {
-            return null;
+        try {
+            $row = $this->fetchOne(
+                'INSERT INTO users (username, email, password_hash, role)
+                 VALUES (:username, :email, :password_hash, :role)
+                 RETURNING id',
+                [
+                    'username'      => $username,
+                    'email'         => $email,
+                    'password_hash' => $password_hash,
+                    'role'          => 'user',
+                ]
+            );
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23505') {
+                return null;
+            }
+            throw $e;
         }
-        return (int)$row['id'];
+
+        return $row === null ? null : (int) $row['id'];
     }
 
     /**
-     * Finds a user by username, including the password hash for login.
+     * Finds a user for login by username or email (FR-AUTH-04), including
+     * the password hash. Both columns are unique, so at most one row matches.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findByLogin(string $login): ?array
+    {
+        return $this->fetchOne(
+            'SELECT id, username, password_hash, role, is_banned
+               FROM users
+              WHERE username = :username OR email = :email
+              LIMIT 1',
+            ['username' => $login, 'email' => $login]
+        );
+    }
+
+    /**
+     * Finds a user by username. Used to reject a username that is already taken.
+     * The password hash is not selected, because it is not needed here.
      *
      * @return array<string, mixed>|null
      */
     public function findByUsername(string $username): ?array
     {
-        return $this->fetchOne('SELECT * FROM users WHERE username = :username', ['username' => $username]);
+        return $this->fetchOne('SELECT id, username FROM users WHERE username = :username', ['username' => $username]);
     }
 
     /**
@@ -46,7 +82,7 @@ final class UserModel extends BaseModel
      */
     public function findByEmail(string $email): ?array
     {
-        return $this->fetchOne('SELECT * FROM users WHERE email = :email', ['email' => $email]);
+        return $this->fetchOne('SELECT id, email FROM users WHERE email = :email', ['email' => $email]);
     }
 
     /**
