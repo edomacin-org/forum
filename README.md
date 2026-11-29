@@ -46,7 +46,7 @@ Production (PostgreSQL and the PHP application with Apache):
 docker compose -f compose.prod.yml up -d --build
 ```
 
-Migrations run automatically before the app starts. The application is then available on port 80 (`APP_PORT` in `.env`). Production must be served over HTTPS in front of this container. Set a real `VIEW_SALT` and `DB_PASSWORD` in `.env` before the first start.
+Migrations and seeds run automatically before the app starts. The seed step loads demo users and demo data into the database (its container uses `APP_ENV=development` because `bin/seed.php` refuses to run otherwise), so this stack is for demos and testing, not for a real production database. Caddy then serves the app at `https://polje.org`, terminating TLS with an automatic Let's Encrypt certificate. Point the DNS record for `polje.org` at the server and make sure ports 80 and 443 are open. Set a real `VIEW_SALT` and `DB_PASSWORD` in `.env` before the first start.
 
 To stop the containers:
 
@@ -59,7 +59,7 @@ Add `-f compose.prod.yml` to stop the production stack.
 ## Database Containers
 
 - `compose.yml` (development) starts one container, `postgres`, with PostgreSQL 18. Data is kept in a named Docker volume so it survives restarts.
-- `compose.prod.yml` (production) starts `postgres` with the same image and a persistent volume, a one-time `migrate` container that applies the migrations, and `app` with PHP and Apache built from the `Containerfile`. The app starts only after the migrations succeed. Uploaded images are kept in their own volume.
+- `compose.prod.yml` (production) starts `postgres` with the same image and a persistent volume, a one-time `migrate` container that applies the migrations, a one-time `seed` container that loads demo data, `app` with PHP and Apache built from the `Containerfile`, and `caddy` as the HTTPS reverse proxy for `polje.org`. The app starts only after migrations and seeds succeed. Uploaded images and Caddy's certificates/config are kept in their own volumes.
 
 Database credentials are read from the `.env` file. Do not commit `.env`.
 
@@ -86,8 +86,9 @@ forum/
 ├── docs/
 │   └── SRS.md           Software Requirements Specification
 ├── uploads/             Uploaded images (created at runtime, not in Git)
+├── Caddyfile            HTTPS reverse proxy config for polje.org
 ├── compose.yml          Development stack (PostgreSQL)
-├── compose.prod.yml     Production stack (PostgreSQL, migrations, PHP with Apache)
+├── compose.prod.yml     Production stack (PostgreSQL, migrate, seed, PHP with Apache, Caddy)
 ├── Containerfile        PHP and Apache image for production
 ├── .env.example         Example environment variables
 └── README.md

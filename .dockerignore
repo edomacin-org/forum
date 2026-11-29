@@ -8,4 +8,5 @@ scripts/
 docs/
 compose.yml
 compose.prod.yml
+Caddyfile
 README.md

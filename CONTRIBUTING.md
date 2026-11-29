@@ -61,8 +61,9 @@ forum/
 ├── docs/
 │   └── SRS.md              Software Requirements Specification
 ├── uploads/                User images (created at runtime, not in Git)
+├── Caddyfile               HTTPS reverse proxy config for polje.org
 ├── compose.yml             Development stack (PostgreSQL)
-├── compose.prod.yml        Production stack (PostgreSQL, migrate, PHP with Apache)
+├── compose.prod.yml        Production stack (PostgreSQL, migrate, seed, PHP with Apache, Caddy)
 ├── Containerfile           Production image
 ├── .env.example            Template for local configuration
 ├── .gitignore
@@ -125,7 +126,6 @@ All configuration comes from environment variables. Read them only through `Env:
 | `APP_ENV` | app, seed | `development` or `production`. Seeding only runs in `development`. |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | app, migrate, seed | `localhost` in development, `postgres` in production (set by compose). |
 | `VIEW_SALT` | app | Salt for hashing guest IP addresses in view counting. Never commit the real value. |
-| `APP_PORT` | compose.prod.yml | Host port of the production app (default 80). |
 | `UPLOAD_PATH` | app | Folder for uploaded images. Outside `public/`. |
 
 ### Production-like run
@@ -134,7 +134,7 @@ All configuration comes from environment variables. Read them only through `Env:
 docker compose -f compose.prod.yml up -d --build
 ```
 
-Migrations run automatically before the app starts. Use this only to check the production image, not for daily development.
+Migrations and seeds run automatically before the app starts. The seed container overrides `APP_ENV` to `development` (required by `bin/seed.php`) and loads demo accounts with known passwords, so do not use this stack against a real production database. Caddy publishes ports 80/443 and serves `https://polje.org`; the app itself has no published ports. Use this only to check the production image, not for daily development.
 
 ---
 

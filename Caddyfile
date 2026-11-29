@@ -1,0 +1,7 @@
+# Caddy terminates HTTPS for polje.org and forwards requests to Apache.
+# Certificates are issued automatically by Let's Encrypt (ports 80 and 443
+# must be reachable from the internet, and DNS for polje.org must point here).
+
+polje.org {
+	reverse_proxy app:80
+}

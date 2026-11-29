@@ -1,11 +1,16 @@
-# Production stack: PostgreSQL, migrations, and the PHP application with Apache.
+# Production stack: PostgreSQL, migrations, PHP with Apache, and Caddy (HTTPS).
 #
 #   docker compose -f compose.prod.yml up -d --build
 #
 # Startup order:
-#   postgres (healthy)  ->  migrate (runs bin/migrate.php once, then exits)  ->  app
+#   postgres (healthy)  ->  migrate (bin/migrate.php, once)  ->  seed (bin/seed.php, once)  ->  app  ->  caddy
 #
-# The app only starts if the migrations finished successfully.
+# The seed container overrides APP_ENV to "development" because bin/seed.php
+# refuses to run otherwise. It loads demo accounts with known passwords: do
+# not use this stack for a real production database.
+#
+# Caddy terminates TLS for polje.org and proxies to the app over the internal
+# network. Ports 80 and 443 are published by Caddy, not by the app.
 
 name: forum-prod
 
@@ -52,19 +57,47 @@ services:
       postgres:
         condition: service_healthy
 
+  seed:
+    build: *app-build
+    image: forum-app:prod
+    command: ["php", "bin/seed.php"]
+    restart: "no"
+    environment:
+      <<: *app-env
+      APP_ENV: development
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   app:
     build: *app-build
     image: forum-app:prod
     restart: unless-stopped
     environment: *app-env
     depends_on:
-      migrate:
+      seed:
         condition: service_completed_successfully
-    ports:
-      - "${APP_PORT:-80}:80"
     volumes:
       - uploads:/var/www/uploads
+    # No published ports: Caddy is the only entry point (HTTP + HTTPS).
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: forum-caddy-prod
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
   pgdata:
   uploads:
+  caddy_data:
+  caddy_config:
